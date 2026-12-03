@@ -325,6 +325,14 @@ main{flex:1;display:flex;align-items:flex-start;justify-content:center;padding:4
   .signup-card{border-radius:16px;}
 }
 body{word-break:keep-all;}
+.test-banner{background:#FFF7E6;border:1px solid #FFD591;color:#AD6800;border-radius:10px;padding:10px 14px;font-size:.75rem;line-height:1.5;margin-bottom:16px;}
+.test-banner.hide{display:none;}
+.idv-providers{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:4px 0 20px;}
+.idv-providers span{font-size:.72rem;font-weight:700;padding:5px 11px;border-radius:999px;background:var(--misty,#F4ECFF);color:var(--p,#7A3BFF);}
+.btn-idv{width:100%;padding:15px;border:none;border-radius:14px;background:var(--charcoal,#1E1B2E);color:#fff;font-weight:800;font-size:.95rem;cursor:pointer;font-family:inherit;}
+.btn-idv:disabled{opacity:.5;cursor:default;}
+.btn-idv.done{background:var(--g,#22C58B);}
+.btn-next:disabled{opacity:.4;cursor:not-allowed;}
 </style>
 </head>
 <body>
@@ -374,45 +382,31 @@ body{word-break:keep-all;}
       </div>
     </div>
 
-    <!-- ── STEP 1: 휴대폰 인증 ── -->
+    <!-- ── STEP 1: 간편 본인인증 (통합인증) ── -->
     <div class="step" id="step-1">
       <div class="step-inner">
-        <div style="background:rgba(122,59,255,.08);border:1px solid rgba(122,59,255,.2);border-radius:10px;padding:10px 14px;font-size:.75rem;color:var(--p);margin-bottom:16px;">휴대폰 본인인증 기능은 준비 중이에요. 지금은 입력한 번호만 저장돼요.</div>
-        <div class="step-icon">📱</div>
-        <div class="step-title">휴대폰 번호를<br/>인증해주세요</div>
-        <div class="step-desc">본인 확인을 위해 휴대폰 번호가 필요해요.</div>
+        <div class="test-banner" id="idv-test-banner">🧪 테스트 모드예요. 실제 본인인증은 아직 연결 전이라, 입력한 정보는 '미인증'으로 저장돼요.</div>
+        <div class="step-icon">🔐</div>
+        <div class="step-title">간편하게<br/>본인 확인해요</div>
+        <div class="step-desc">평소 쓰는 인증서 앱으로 1분이면 끝나요.</div>
 
-        <div class="auth-options">
-          <div class="auth-opt selected" onclick="selectAuth(this,'pass')">
-            <div class="ao-icon">🔐</div>
-            <div class="ao-text"><div class="ao-title">PASS 앱 인증</div><div class="ao-sub">통신사 앱으로 간편 인증</div></div>
-            <div class="ao-check">✓</div>
-          </div>
-          <div class="auth-opt" onclick="selectAuth(this,'sms')">
-            <div class="ao-icon">💬</div>
-            <div class="ao-text"><div class="ao-title">SMS 인증번호</div><div class="ao-sub">문자로 인증번호 받기</div></div>
-            <div class="ao-check"></div>
-          </div>
+        <div class="idv-providers">
+          <span>네이버</span><span>PASS</span><span>토스</span><span>카카오</span><span>페이코</span>
         </div>
 
         <div class="form-group">
+          <label class="form-label">이름<span class="req">*</span></label>
+          <input type="text" class="form-input" id="idv-name" placeholder="실명 입력" autocomplete="name"/>
+        </div>
+        <div class="form-group">
           <label class="form-label">휴대폰 번호<span class="req">*</span></label>
-          <div class="form-input-group">
-            <input type="tel" class="form-input" id="phone-input" placeholder="010-0000-0000" oninput="formatPhone(this)"/>
-            <button class="send-btn" id="send-code-btn" onclick="sendCode()">인증번호 발송</button>
-          </div>
+          <input type="tel" class="form-input" id="phone-input" placeholder="010-0000-0000" oninput="formatPhone(this)" autocomplete="tel"/>
         </div>
-        <div class="form-group" id="code-group" style="display:none">
-          <label class="form-label">인증번호<span class="req">*</span></label>
-          <div class="form-input-group">
-            <input type="text" class="form-input" id="code-input" placeholder="6자리 입력" maxlength="6"/>
-            <button class="send-btn" onclick="verifyCode()">확인</button>
-          </div>
-          <div class="form-hint" id="code-timer">남은 시간: 3:00</div>
-        </div>
+        <button class="btn-idv" id="btn-idv" onclick="startIdentityVerification()">간편 본인인증 하기</button>
+        <div class="form-hint" id="idv-status"></div>
       </div>
       <div class="btn-wrap">
-        <button class="btn-next" id="btn-phone" onclick="nextStep()">다음으로</button>
+        <button class="btn-next" id="btn-phone" onclick="nextStep()" disabled>다음으로</button>
         <button class="btn-back" onclick="prevStep()">이전으로</button>
       </div>
     </div>
@@ -447,37 +441,36 @@ body{word-break:keep-all;}
     <div class="step" id="step-2-employer">
       <div class="step-inner">
         <div class="step-icon">🏢</div>
-        <div class="step-title">사업자 인증을<br/>해주세요</div>
-        <div class="step-desc">입력한 사업자 정보는 관리자 확인 후 승인돼요.</div>
+        <div class="step-title">사업자 정보를<br/>확인해요</div>
+        <div class="step-desc">사업자등록증에 적힌 그대로 입력해 주세요. 국세청 정보와 대조해요.</div>
         <div class="form-group">
           <label class="form-label">사업자등록번호<span class="req">*</span></label>
-          <div class="form-input-group">
-            <input type="text" class="form-input" placeholder="000-00-00000" maxlength="12" oninput="formatBizNum(this)"/>
-            <button class="send-btn" onclick="verifyBiz()">조회</button>
-          </div>
-          <div class="form-hint">자동 조회 기능은 준비 중이에요</div>
-        </div>
-        <div class="form-group" id="biz-result" style="display:none">
-          <div class="addr-result show" style="background:rgba(34,197,139,.08);border-color:rgba(34,197,139,.3);">
-            <strong id="biz-name">입력 완료</strong>
-          </div>
+          <input type="text" class="form-input" id="biz-num" placeholder="000-00-00000" maxlength="12" inputmode="numeric" oninput="formatBizNum(this)"/>
         </div>
         <div class="form-group">
-          <label class="form-label">담당자 이름<span class="req">*</span></label>
-          <input type="text" class="form-input" placeholder="이름 입력"/>
+          <label class="form-label">대표자 성명<span class="req">*</span></label>
+          <input type="text" class="form-input" id="biz-owner" placeholder="사업자등록증의 대표자 이름"/>
         </div>
         <div class="form-group">
-          <label class="form-label">담당자 직책</label>
+          <label class="form-label">개업일자<span class="req">*</span></label>
+          <input type="date" class="form-input" id="biz-open"/>
+        </div>
+        <button class="btn-idv" onclick="verifyBiz()">사업자 확인하기</button>
+        <div class="form-group" id="biz-result" style="display:none;margin-top:14px;">
+          <div class="addr-result show" id="biz-box"><strong id="biz-name"></strong></div>
+        </div>
+        <div class="form-group" style="margin-top:20px;">
+          <label class="form-label">가입하시는 분의 직책</label>
           <div class="tag-wrap">
-            <div class="tag-chip" onclick="toggleSingle(this,'.role-chip')">사장님</div>
-            <div class="tag-chip" onclick="toggleSingle(this,'.role-chip')">채용담당자</div>
-            <div class="tag-chip" onclick="toggleSingle(this,'.role-chip')">매니저</div>
-            <div class="tag-chip" onclick="toggleSingle(this,'.role-chip')">기타</div>
+            <div class="tag-chip role-chip" onclick="toggleSingle(this,'.role-chip')">대표</div>
+            <div class="tag-chip role-chip" onclick="toggleSingle(this,'.role-chip')">채용담당자</div>
+            <div class="tag-chip role-chip" onclick="toggleSingle(this,'.role-chip')">매니저</div>
+            <div class="tag-chip role-chip" onclick="toggleSingle(this,'.role-chip')">기타</div>
           </div>
         </div>
       </div>
       <div class="btn-wrap">
-        <button class="btn-next" onclick="nextStep()">다음으로</button>
+        <button class="btn-next" id="btn-biz" onclick="nextStep()" disabled>다음으로</button>
         <button class="btn-back" onclick="prevStep()">이전으로</button>
       </div>
     </div>
@@ -636,7 +629,7 @@ body{word-break:keep-all;}
         <div class="career-opts">
           <div class="career-opt" onclick="selectCareer(this,'insurance')">
             <div class="co-icon">🏛️</div>
-            <div class="co-text"><div class="co-title">고용보험 이력 연동</div><div class="co-sub">준비 중이에요</div></div>
+            <div class="co-text"><div class="co-title">4대보험 이력 불러오기</div><div class="co-sub">준비 중이에요</div></div>
             <div class="co-arrow">›</div>
           </div>
           <div class="career-opt" onclick="selectCareer(this,'resume')">
@@ -777,8 +770,8 @@ const workerSteps = [0, 1, '2-worker', '3-worker', '4-worker', '5-worker', '6-wo
 const employerSteps = [0, 1, '2-employer', '3-employer', '4-employer', '5-employer', '6-employer', 7];
 
 const stepLabels = {
-  worker: ['유형 선택','휴대폰 인증','기본 정보','지역·직종','근무 시간대','경력 등록','약관 동의','완료'],
-  employer: ['유형 선택','휴대폰 인증','사업자 인증','매장 정보','매장 주소','매장 사진','약관 동의','완료']
+  worker: ['유형 선택','본인인증','기본 정보','지역·직종','근무 시간대','경력 등록','약관 동의','완료'],
+  employer: ['유형 선택','본인인증','사업자 인증','매장 정보','매장 주소','매장 사진','약관 동의','완료']
 };
 
 function getSteps() { return userType === 'employer' ? employerSteps : workerSteps; }
@@ -830,15 +823,18 @@ function collectStepData(step) {
     data.status = '가입중';
   } else if (step === 1) {
     data.phone = document.getElementById('phone-input')?.value || '';
-    data.authMethod = document.querySelector('.auth-opt.selected .ao-title')?.textContent || '';
+    data.name = document.getElementById('idv-name')?.value.trim() || '';
+    data.identity = identity;
   } else if (step === 2 && isWorker) {
     data.name = document.querySelector('#step-2-worker input[placeholder="실명 입력"]')?.value || '';
   } else if (step === 2 && !isWorker) {
-    data.bizNumber = document.querySelector('#step-2-employer input[placeholder="000-00-00000"]')?.value || '';
-    data.managerName = document.querySelector('#step-2-employer input[placeholder="이름 입력"]')?.value || '';
+    data.bizNumber = document.getElementById('biz-num')?.value || '';
+    data.bizOwnerName = document.getElementById('biz-owner')?.value.trim() || '';
+    data.bizOpenDate = document.getElementById('biz-open')?.value || '';
+    data.bizCheck = bizCheck;
     data.managerRole = document.querySelector('#step-2-employer .tag-chip.on')?.textContent?.trim() || '';
   } else if (step === 3 && isWorker) {
-    data.regions = [...document.querySelectorAll('#region-tags .tag-chip')].map(t => t.textContent.replace('x','').trim());
+    data.regions = [...document.querySelectorAll('#region-tags .tag-chip')].map(t => t.textContent.replace('×','').trim());
     data.jobTypes = [...document.querySelectorAll('#step-3-worker .tag-wrap .tag-chip.on')].map(t => t.textContent.trim());
   } else if (step === 3 && !isWorker) {
     data.storeName = document.querySelector('#step-3-employer input[placeholder="예: 강남 이탈리안 레스토랑"]')?.value || '';
@@ -850,10 +846,13 @@ function collectStepData(step) {
   } else if (step === 4 && !isWorker) {
     data.address = document.getElementById('addr-text')?.textContent || '';
     data.addressDetail = document.querySelector('#step-4-employer input[placeholder="예: 2층, B동 101호"]')?.value || '';
+    data.addressGuide = document.querySelector('#step-4-employer input[placeholder="예: 강남역 3번 출구에서 도보 5분"]')?.value || '';
   } else if (step === 5 && isWorker) {
     data.careerMethod = document.querySelector('.career-opt.selected .co-title')?.textContent?.trim() || '';
   } else if (step === 6) {
     data.marketingConsent = !!document.querySelector('#' + (isWorker ? 't4' : 'e4') + '.checked');
+    data.source = 'web-signup';
+    data.registeredAt = new Date().toISOString();
     data.status = '가입완료';
   }
 
@@ -883,42 +882,61 @@ function formatPhone(input) {
   input.value = v;
 }
 
-function selectAuth(el, type) {
-  document.querySelectorAll('.auth-opt').forEach(a => {
-    a.classList.remove('selected');
-    a.querySelector('.ao-check').textContent = '';
+// ── 간편 본인인증 (KG이니시스 통합인증 via PortOne V2) ──
+// storeId·channelKey를 넣으면 포트원 테스트 채널로 실제 인증창이 떠요.
+// 비워 두면 화면만 시험해 볼 수 있는 데모 동작을 해요.
+const PORTONE = {
+  storeId: '',      // 포트원 관리자 > 상점 ID (store-...)
+  channelKey: '',   // 포트원 관리자 > 결제 연동 > KG이니시스 통합인증 테스트 채널 키
+  mode: 'test'      // 사업자등록·계약 후 'live'로 변경
+};
+let identity = null;
+
+function loadPortOne() {
+  return new Promise((ok, fail) => {
+    if (window.PortOne) return ok();
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.portone.io/v2/browser-sdk.js';
+    sc.onload = ok; sc.onerror = fail;
+    document.head.appendChild(sc);
   });
-  el.classList.add('selected');
-  el.querySelector('.ao-check').textContent = '✓';
 }
 
-let countdown = 180;
-function sendCode() {
-  document.getElementById('code-group').style.display = 'block';
-  document.getElementById('send-code-btn').textContent = '재발송';
-  startTimer();
-}
+async function startIdentityVerification() {
+  const name = document.getElementById('idv-name').value.trim();
+  const phone = document.getElementById('phone-input').value.replace(/\D/g,'');
+  const status = document.getElementById('idv-status');
+  if (!name || phone.length < 10) { status.style.color = 'var(--a)'; status.textContent = '이름과 휴대폰 번호를 입력해 주세요.'; return; }
 
-function startTimer() {
-  countdown = 180;
-  clearInterval(timerInterval);
-  timerInterval = setInterval(() => {
-    countdown--;
-    const m = Math.floor(countdown/60);
-    const s = countdown % 60;
-    document.getElementById('code-timer').textContent = `남은 시간: ${m}:${s.toString().padStart(2,'0')}`;
-    if (countdown <= 0) {
-      clearInterval(timerInterval);
-      document.getElementById('send-code-btn').disabled = false;
+  const btn = document.getElementById('btn-idv');
+  btn.disabled = true; btn.textContent = '인증 진행 중…';
+  const idvId = 'ojob-idv-' + (crypto.randomUUID ? crypto.randomUUID() : Date.now());
+
+  try {
+    if (PORTONE.storeId && PORTONE.channelKey) {
+      await loadPortOne();
+      const res = await PortOne.requestIdentityVerification({
+        storeId: PORTONE.storeId,
+        identityVerificationId: idvId,
+        channelKey: PORTONE.channelKey,
+        redirectUrl: location.origin + location.pathname
+      });
+      if (!res || res.code !== undefined) throw new Error(res?.message || '인증이 취소됐어요.');
+      identity = { mode: PORTONE.mode, provider: 'inicis-unified', identityVerificationId: idvId, verified: false, serverChecked: false };
+    } else {
+      await new Promise(r => setTimeout(r, 900));   // 데모: 인증창 대신 잠깐 대기
+      identity = { mode: 'demo', provider: 'none', identityVerificationId: idvId, verified: false, serverChecked: false };
     }
-  }, 1000);
-}
-
-function verifyCode() {
-  phoneVerified = true;
-  document.getElementById('code-timer').textContent = '번호가 입력됐어요 (본인인증 준비 중)';
-  document.getElementById('code-timer').style.color = 'var(--g)';
-  clearInterval(timerInterval);
+    btn.classList.add('done'); btn.textContent = '✓ 본인인증 완료' + (identity.mode !== 'live' ? ' (테스트)' : '');
+    status.style.color = 'var(--muted)';
+    status.textContent = identity.mode === 'live' ? '' : '테스트 인증이라 실제 실명 확인은 되지 않았어요.';
+    document.getElementById('btn-phone').disabled = false;
+    const nm = document.querySelector('#step-2-worker input[placeholder="실명 입력"]');
+    if (nm && !nm.value) nm.value = name;
+  } catch (e) {
+    btn.disabled = false; btn.textContent = '간편 본인인증 하기';
+    status.style.color = 'var(--a)'; status.textContent = e.message || '인증에 실패했어요. 다시 시도해 주세요.';
+  }
 }
 
 // ── CHIPS / TAGS ──
@@ -966,9 +984,45 @@ function formatBizNum(input) {
   else if (v.length > 5) v = v.slice(0,3)+'-'+v.slice(3,5)+'-'+v.slice(5,10);
   input.value = v;
 }
-function verifyBiz() {
+// 국세청 진위확인은 서버(Cloud Function) 연결 후 자동으로 켜져요. 비어 있으면 번호 형식만 검사해요.
+const NTS_VERIFY_URL = '';
+
+function bizChecksumOk(num) {
+  const d = num.replace(/\D/g,'').split('').map(Number);
+  if (d.length !== 10) return false;
+  const w = [1,3,7,1,3,7,1,3,5];
+  let sum = 0;
+  for (let i = 0; i < 9; i++) sum += d[i] * w[i];
+  sum += Math.floor(d[8] * 5 / 10);
+  return (10 - (sum % 10)) % 10 === d[9];
+}
+
+let bizCheck = null;
+async function verifyBiz() {
+  const num = document.getElementById('biz-num').value;
+  const owner = document.getElementById('biz-owner').value.trim();
+  const open = document.getElementById('biz-open').value;
+  const box = document.getElementById('biz-box'), label = document.getElementById('biz-name');
   document.getElementById('biz-result').style.display = 'block';
-  document.getElementById('biz-name').textContent = '입력 완료 · 관리자 확인 예정';
+  const bad = (msg) => { box.style.background='rgba(255,92,138,.08)'; box.style.borderColor='rgba(255,92,138,.3)'; label.textContent = msg; document.getElementById('btn-biz').disabled = true; };
+  const good = (msg) => { box.style.background='rgba(34,197,139,.08)'; box.style.borderColor='rgba(34,197,139,.3)'; label.textContent = msg; document.getElementById('btn-biz').disabled = false; };
+
+  if (!num || !owner || !open) return bad('세 칸을 모두 입력해 주세요.');
+  if (!bizChecksumOk(num)) return bad('사업자등록번호가 올바르지 않아요. 다시 확인해 주세요.');
+
+  if (NTS_VERIFY_URL) {
+    try {
+      label.textContent = '국세청 정보와 대조 중…';
+      const r = await fetch(NTS_VERIFY_URL, { method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ b_no: num.replace(/\D/g,''), p_nm: owner, start_dt: open.replace(/-/g,'') }) });
+      const j = await r.json();
+      if (j.valid) { bizCheck = { status:'verified', taxStatus: j.status || '' }; return good('✓ 국세청 확인 완료' + (j.status ? ' · ' + j.status : '')); }
+      bizCheck = { status:'mismatch' };
+      return bad('국세청 정보와 일치하지 않아요. 사업자등록증을 다시 확인해 주세요.');
+    } catch (e) { /* 서버 오류 시 관리자 확인으로 넘김 */ }
+  }
+  bizCheck = { status:'pending' };
+  good('번호 형식 확인 완료 · 국세청 대조는 관리자가 확인 후 승인돼요');
 }
 
 // ── CAREER ──
@@ -1032,6 +1086,7 @@ function collectWorkerData() {
   return {
     type: 'worker',
     phone: document.getElementById('phone-input')?.value || '',
+    identity: identity,
     name: nameInput?.value || '',
     regions: regionTags,
     jobTypes: jobTypes,
@@ -1045,9 +1100,9 @@ function collectWorkerData() {
 
 function collectEmployerData() {
   // 사업자번호
-  const bizInput = document.querySelector('#step-2-employer input[placeholder="000-00-00000"]');
+  const bizInput = document.getElementById('biz-num');
   // 담당자
-  const managerInput = document.querySelector('#step-2-employer input[placeholder="이름 입력"]');
+  const managerInput = document.getElementById('idv-name');
   // 직책
   const roleEl = document.querySelector('#step-2-employer .tag-chip.on');
   // 매장명
@@ -1065,6 +1120,10 @@ function collectEmployerData() {
     type: 'employer',
     phone: document.getElementById('phone-input')?.value || '',
     bizNumber: bizInput?.value || '',
+    bizOwnerName: document.getElementById('biz-owner')?.value.trim() || '',
+    bizOpenDate: document.getElementById('biz-open')?.value || '',
+    bizCheck: bizCheck,
+    identity: identity,
     managerName: managerInput?.value || '',
     managerRole: roleEl?.textContent?.trim() || '',
     storeName: storeInput?.value || '',
@@ -1085,10 +1144,7 @@ async function setupComplete() {
   // 전체 데이터 수집 후 Firebase 저장
   const userData = isWorker ? collectWorkerData() : collectEmployerData();
   console.log('저장할 데이터:', userData);
-  if (window.saveToFirebase) {
-    const ok = await window.saveToFirebase(userData);
-    if (ok) console.log('✅ 가입 데이터 저장 완료');
-  }
+  // 단계마다 같은 문서에 저장되므로 여기서 새 문서를 만들지 않아요 (중복 방지)
   document.getElementById('complete-title').textContent = isWorker ? '가입 완료! 🎉' : '매장 등록 완료! 🎉';
   document.getElementById('complete-desc').textContent = isWorker
     ? '경력 확인과 일자리 매칭 기능은 준비 중이에요.\n출시되면 가장 먼저 알려드릴게요.'
@@ -1144,6 +1200,7 @@ showStep(0);
   window.updateFirebase = async function(stepData) {
     try {
       const col = (stepData.type || window._ojobType || 'workers') === 'worker' ? 'workers' : 'employers';
+      if (stepData.type && window._ojobType && stepData.type !== window._ojobType) currentDocId = null;
       if (stepData.type) window._ojobType = stepData.type;
 
       if (!currentDocId) {
