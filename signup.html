@@ -387,7 +387,6 @@ body{word-break:keep-all;}
     <!-- ── STEP 1: 간편 본인인증 (통합인증) ── -->
     <div class="step" id="step-1">
       <div class="step-inner">
-        <div class="test-banner" id="idv-test-banner">🧪 테스트 모드예요. 인증창은 실제처럼 뜨지만 정식 계약 전이라, 결과는 '미인증(테스트)'으로 저장돼요.</div>
         <div class="step-icon">🔐</div>
         <div class="step-title">간편하게<br/>본인 확인해요</div>
         <div class="step-desc">평소 쓰는 인증서 앱으로 1분이면 끝나요.</div>
@@ -940,9 +939,9 @@ async function startIdentityVerification() {
 function markIdentityDone(name) {
     const btn = document.getElementById('btn-idv'), status = document.getElementById('idv-status');
     btn.disabled = true;
-    btn.classList.add('done'); btn.textContent = '✓ 본인인증 완료' + (identity.mode !== 'live' ? ' (테스트)' : '');
+    btn.classList.add('done'); btn.textContent = '✓ 본인인증 완료';
     status.style.color = 'var(--muted)';
-    status.textContent = identity.mode === 'live' ? '' : '테스트 인증이라 실제 실명 확인은 되지 않았어요.';
+    status.textContent = '';
     document.getElementById('btn-phone').disabled = false;
     const nm = document.querySelector('#step-2-worker input[placeholder="실명 입력"]');
     if (nm && !nm.value) nm.value = name;
