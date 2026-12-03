@@ -82,6 +82,17 @@ nav.solid{box-shadow:0 1px 0 rgba(0,0,0,.06);}
 .big small{display:block;font-size:.78rem;color:var(--sub);font-weight:600;letter-spacing:0;margin-top:6px;}
 .demo{margin-top:16px;font-size:.68rem;color:#A79FC4;text-align:center;}
 
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:36px;}
+.btn-row .btn{margin-top:0;}
+.btn.ghost{background:var(--misty);color:var(--p);}
+.phone.pf{display:block;text-align:left;color:var(--ink);transition:transform .25s;}
+.phone.pf:hover{transform:translateY(-6px);}
+.lnk{color:var(--p)!important;font-weight:700;}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--misty);border-radius:18px;padding:14px 6px;margin-bottom:8px;text-align:center;}
+.stats b{display:block;font-size:1.15rem;font-weight:900;color:var(--p);letter-spacing:-.02em;}
+.stats span{font-size:.68rem;color:var(--sub);}
+.skills{display:flex;gap:6px;flex-wrap:wrap;padding-top:14px;border-top:1px solid #F0ECF8;}
+.skills span{font-size:.72rem;font-weight:700;padding:5px 10px;border-radius:999px;background:#F7F4FD;}
 .three{padding:120px 24px;text-align:center;}
 .three h2{font-size:clamp(1.8rem,4vw,2.8rem);font-weight:900;letter-spacing:-.035em;}
 .tiles{max-width:960px;margin:56px auto 0;display:grid;grid-template-columns:repeat(3,1fr);gap:20px;}
@@ -103,6 +114,7 @@ footer a{color:rgba(255,255,255,.7);}
 .rv.on{opacity:1;transform:none;}
 
 @media(max-width:820px){
+  .btn-row{justify-content:center;}
   .doors{grid-template-columns:1fr;gap:14px;}
   .door{min-height:0;padding:32px 28px;border-radius:26px;}
   .door .dgo{padding-top:24px;}
@@ -152,20 +164,28 @@ footer a{color:rgba(255,255,255,.7);}
 <section class="feat" id="alba">
   <div class="in">
     <div class="txt rv">
-      <div class="k">알바라면</div>
-      <h2>해온 일이<br/>경력이 되도록.</h2>
-      <p class="s">짧은 알바도 기록하면 경력이 돼요.</p>
-      <a href="signup.html?type=worker" class="btn p">내 경력 등록하기</a>
+      <div class="k">알바 포트폴리오</div>
+      <h2>짧은 알바도 모이면,<br/>나만의 포트폴리오.</h2>
+      <p class="s">해온 일을 한곳에 모으고, 링크 하나로 보여주세요.</p>
+      <div class="btn-row">
+        <a href="signup.html?type=worker" class="btn p">내 포트폴리오 만들기</a>
+        <a href="portfolio.html" class="btn ghost">샘플 보기</a>
+      </div>
     </div>
     <div class="rv">
-      <div class="phone">
-        <div class="who"><div class="av">🙂</div><div><b>내 경력</b><span>카페 · 서빙</span></div></div>
-        <div class="row"><span>카페 바리스타 6개월</span><span class="chip">경력 확인</span></div>
-        <div class="row"><span>OJOb 채용 이력</span><span class="chip">3건</span></div>
-        <div class="row"><span>근무 마친 이력</span><span class="chip">3건</span></div>
-        <div class="row"><span>등급</span><span class="chip p">Experienced</span></div>
-        <div class="demo">예시 화면</div>
-      </div>
+      <a href="portfolio.html" class="phone pf">
+        <div class="who"><div class="av">👩</div><div><b>김오잡</b><span class="lnk">🔗 ojob.co.kr/p/ojob</span></div></div>
+        <div class="stats">
+          <div><b>5곳</b><span>일한 곳</span></div>
+          <div><b>14개월</b><span>누적 경력</span></div>
+          <div><b>3건</b><span>확인된 경력</span></div>
+        </div>
+        <div class="row"><span>카페 바리스타 · 6개월</span><span class="chip">경력 확인</span></div>
+        <div class="row"><span>음식점 홀서빙 · 5개월</span><span class="chip">경력 확인</span></div>
+        <div class="row"><span>편의점 · 3개월</span><span class="chip p">본인 작성</span></div>
+        <div class="skills"><span>☕ 카페</span><span>🍽️ 홀서빙</span><span>🧾 계산</span></div>
+        <div class="demo">예시 화면 · 눌러서 샘플 보기</div>
+      </a>
     </div>
   </div>
 </section>
