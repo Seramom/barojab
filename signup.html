@@ -834,7 +834,7 @@ function collectStepData(step) {
     data.bizCheck = bizCheck;
     data.managerRole = document.querySelector('#step-2-employer .tag-chip.on')?.textContent?.trim() || '';
   } else if (step === 3 && isWorker) {
-    data.regions = [...document.querySelectorAll('#region-tags .tag-chip')].map(t => t.textContent.replace('x','').trim());
+    data.regions = [...document.querySelectorAll('#region-tags .tag-chip')].map(t => t.textContent.replace('×','').trim());
     data.jobTypes = [...document.querySelectorAll('#step-3-worker .tag-wrap .tag-chip.on')].map(t => t.textContent.trim());
   } else if (step === 3 && !isWorker) {
     data.storeName = document.querySelector('#step-3-employer input[placeholder="예: 강남 이탈리안 레스토랑"]')?.value || '';
@@ -846,10 +846,13 @@ function collectStepData(step) {
   } else if (step === 4 && !isWorker) {
     data.address = document.getElementById('addr-text')?.textContent || '';
     data.addressDetail = document.querySelector('#step-4-employer input[placeholder="예: 2층, B동 101호"]')?.value || '';
+    data.addressGuide = document.querySelector('#step-4-employer input[placeholder="예: 강남역 3번 출구에서 도보 5분"]')?.value || '';
   } else if (step === 5 && isWorker) {
     data.careerMethod = document.querySelector('.career-opt.selected .co-title')?.textContent?.trim() || '';
   } else if (step === 6) {
     data.marketingConsent = !!document.querySelector('#' + (isWorker ? 't4' : 'e4') + '.checked');
+    data.source = 'web-signup';
+    data.registeredAt = new Date().toISOString();
     data.status = '가입완료';
   }
 
@@ -1141,10 +1144,7 @@ async function setupComplete() {
   // 전체 데이터 수집 후 Firebase 저장
   const userData = isWorker ? collectWorkerData() : collectEmployerData();
   console.log('저장할 데이터:', userData);
-  if (window.saveToFirebase) {
-    const ok = await window.saveToFirebase(userData);
-    if (ok) console.log('✅ 가입 데이터 저장 완료');
-  }
+  // 단계마다 같은 문서에 저장되므로 여기서 새 문서를 만들지 않아요 (중복 방지)
   document.getElementById('complete-title').textContent = isWorker ? '가입 완료! 🎉' : '매장 등록 완료! 🎉';
   document.getElementById('complete-desc').textContent = isWorker
     ? '경력 확인과 일자리 매칭 기능은 준비 중이에요.\n출시되면 가장 먼저 알려드릴게요.'
@@ -1200,6 +1200,7 @@ showStep(0);
   window.updateFirebase = async function(stepData) {
     try {
       const col = (stepData.type || window._ojobType || 'workers') === 'worker' ? 'workers' : 'employers';
+      if (stepData.type && window._ojobType && stepData.type !== window._ojobType) currentDocId = null;
       if (stepData.type) window._ojobType = stepData.type;
 
       if (!currentDocId) {

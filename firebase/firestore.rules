@@ -1,0 +1,34 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 클라이언트가 스스로 '인증 완료'를 적지 못하게 막아요.
+    // (진짜 인증 결과는 나중에 서버가 관리자 권한으로 기록)
+    function noSelfVerify() {
+      let d = request.resource.data;
+      return (!('identity' in d) || d.identity == null || d.identity.get('verified', false) == false)
+          && (!('bizCheck' in d) || d.bizCheck == null || d.bizCheck.get('status', '') != 'verified')
+          && !('adminApproved' in d);
+    }
+
+    // 회원가입 정보 (workers: 알바, employers: 사장님)
+    // - 누구나 '쓰기'만 가능, 읽기·삭제는 불가 → 관리자는 Firebase 콘솔에서 확인
+    // - 가입 중(status == '가입중')인 문서만 이어서 수정 가능, 가입완료 후에는 잠김
+    match /{col}/{docId} {
+      allow read, delete: if false;
+
+      allow create: if col in ['workers', 'employers']
+        && request.resource.data.keys().size() <= 40
+        && request.resource.data.get('status', '') == '가입중'
+        && noSelfVerify();
+
+      allow update: if col in ['workers', 'employers']
+        && resource.data.get('status', '') == '가입중'
+        && request.resource.data.keys().size() <= 40
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['type', 'createdAt', 'adminApproved'])
+        && noSelfVerify();
+    }
+
+    // 그 외 모든 경로는 전부 차단
+  }
+}
