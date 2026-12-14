@@ -130,7 +130,7 @@ body{word-break:keep-all;}
 </style>
 </head>
 <body>
-<div style="background:#FFF3DC;color:#8A4B00;text-align:center;font-size:.8rem;font-weight:700;padding:8px 16px;line-height:1.5;">데모 화면이에요 · 표시된 내용은 실제 데이터가 아니며, 기능은 준비 중이에요</div>
+<div style="background:#FFF3DC;color:#8A4B00;text-align:center;font-size:.8rem;font-weight:700;padding:8px 16px;line-height:1.5;">예시 화면이에요 · 표시된 내용은 실제 데이터가 아니에요</div>
 <nav>
   <a href="index.html" class="nav-logo">
     <img src="OJOb_logo.png" alt="OJOb" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"/>
@@ -241,7 +241,7 @@ body{word-break:keep-all;}
     <!-- Hire CTA -->
     <div class="hire-cta">
       <h3>이 알바와 함께 일하고 싶으세요?</h3>
-      <p>근무를 제안하고, 알바가 동의하면 연락할 수 있어요. (준비 중)</p>
+      <p>근무를 제안하고, 알바가 동의하면 연락할 수 있어요.</p>
       <button class="hire-btn" onclick="openHire()">📩 근무 제안하기</button>
       <button class="share-btn2" onclick="sharePortfolio()">🔗 포트폴리오 공유하기</button>
     </div>
@@ -272,7 +272,7 @@ function sharePortfolio() {
 function exportPDF() {
   showToast('📄 PDF 저장 중...'); setTimeout(() => window.print(), 500);
 }
-function openHire() { showToast('근무 제안 기능은 준비 중이에요'); }
+function openHire() { showToast('근무 제안은 정식 오픈과 함께 열려요'); }
 function showToast(msg) {
   const t = document.createElement('div');
   t.textContent = msg;
