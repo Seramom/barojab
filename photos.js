@@ -10,11 +10,7 @@
       return await new Promise((ok, fail) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => fail(new Error('decode')); im.src = url; });
     } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
   }
-  // square: true면 가운데를 정사각형으로 잘라요(프로필 사진)
-  async function shrink(file, maxSide, quality, square) {
-    if (!file || !/^image\//.test(file.type || 'image/')) throw new Error('사진 파일만 올릴 수 있어요.');
-    let img;
-    try { img = await decode(file); } catch (e) { throw new Error('이 사진은 열 수 없어요. 다른 사진(JPG·PNG)으로 골라 주세요.'); }
+  function draw(img, maxSide, square) {
     const w = img.width, h = img.height;
     let sx = 0, sy = 0, sw = w, sh = h;
     if (square) { const s = Math.min(w, h); sx = (w - s) / 2; sy = (h - s) / 2; sw = sh = s; }
@@ -23,15 +19,23 @@
     const c = document.createElement('canvas'); c.width = cw; c.height = ch;
     const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cw, ch);
     g.drawImage(img, sx, sy, sw, sh, 0, 0, cw, ch);
-    if (img.close) img.close();
-    return c.toDataURL('image/jpeg', quality);
+    return c;
   }
-  // 저장 한도 안에 들어올 때까지 크기·화질을 단계적으로 낮춰요 (매장 사진 5장 + 정보가 한 문서 1MB 안에 들어가도록)
+  // 저장 한도 안에 들어올 때까지 크기·화질을 단계적으로 낮춰요 (매장 사진 5장 + 정보가 한 문서 1MB 안에 들어가도록).
+  // 원본은 한 번만 읽고, 줄인 그림에서 다시 줄여서 휴대폰에서도 빨라요.
   async function fit(file, sizes, square, limit) {
+    if (!file || !/^image\//.test(file.type || 'image/')) throw new Error('사진 파일만 올릴 수 있어요.');
+    let img;
+    try { img = await decode(file); } catch (e) { throw new Error('이 사진은 열 수 없어요. 다른 사진(JPG·PNG)으로 골라 주세요.'); }
+    const first = draw(img, sizes[0], square);
+    if (img.close) img.close();
     let out = '';
-    for (const side of sizes) for (const q of [0.75, 0.62, 0.5]) {
-      out = await shrink(file, side, q, square);
-      if (out.length <= limit) return out;
+    for (const side of sizes) {
+      const c = side === sizes[0] ? first : draw(first, side, false);
+      for (const q of [0.75, 0.62, 0.5]) {
+        out = c.toDataURL('image/jpeg', q);
+        if (out.length <= limit) return out;
+      }
     }
     return out;
   }

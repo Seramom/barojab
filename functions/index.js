@@ -43,6 +43,19 @@ async function authUser(req) {
   if (!m) return null;
   try { return await admin.auth().verifyIdToken(m[1]); } catch (e) { return null; }
 }
+function ageFrom(b) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(b || ""); if (!m) return null;
+  const t = new Date(Date.now() + 9 * 3600e3);
+  let a = t.getUTCFullYear() - +m[1];
+  if (t.getUTCMonth() + 1 < +m[2] || (t.getUTCMonth() + 1 === +m[2] && t.getUTCDate() < +m[3])) a--;
+  return a;
+}
+// 사장님에게 보여줄 지원자 프로필 (지원한 경우에만)
+function applicantView(id, v) {
+  return { id, name: v.name || "", age: ageFrom(v.birthDate), photo: typeof v.photo === "string" ? v.photo : "",
+    phone: v.phone || "", regions: v.regions || [], jobTypes: v.jobTypes || [],
+    availableDays: v.availableDays || [], availableTimes: v.availableTimes || [], careers: Array.isArray(v.careers) ? v.careers : [] };
+}
 function todayKST() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
 function minWage(date) { return date >= "2027-01-01" ? 10700 : 10320; }
 
@@ -139,6 +152,9 @@ exports.myAccount = onRequest(
             careers: Array.isArray(v.careers) ? v.careers : [],
             photo: typeof v.photo === "string" ? v.photo : "",
             storePhotos: Array.isArray(v.storePhotos) ? v.storePhotos : [],
+            birthDate: v.birthDate || "", age: ageFrom(v.birthDate),
+            addressGuide: v.addressGuide || "", employeeCount: v.employeeCount || "", zonecode: v.zonecode || "",
+            marketingConsent: !!v.marketingConsent,
             bizType: v.bizType || "", address: v.address || "", addressDetail: v.addressDetail || "",
             bizVerified: !!(v.bizCheck && v.bizCheck.status === "nts_ok"),
           });
@@ -207,6 +223,16 @@ exports.employerJobs = onRequest(
     if (req.method === "GET") {
       const snap = await db.collection("jobs").where("ownerUid", "==", user.uid).limit(100).get();
       const jobs = snap.docs.map((d) => publicJob(d.id, d.data())).sort((a, b) => b.createdAt - a.createdAt);
+      const apps = await db.collection("applications").where("ownerUid", "==", user.uid).limit(500).get();
+      const live = apps.docs.filter((d) => d.data().status !== "취소");
+      const wids = [...new Set(live.map((d) => d.data().workerId))];
+      const wdocs = wids.length ? await db.getAll(...wids.map((w) => db.collection("workers").doc(w))) : [];
+      const wmap = Object.fromEntries(wdocs.filter((d) => d.exists).map((d) => [d.id, applicantView(d.id, d.data())]));
+      jobs.forEach((j) => {
+        j.applicants = live.filter((d) => d.data().jobId === j.id && wmap[d.data().workerId])
+          .map((d) => ({ appId: d.id, at: d.data().createdAt && d.data().createdAt.toMillis ? d.data().createdAt.toMillis() : 0, ...wmap[d.data().workerId] }))
+          .sort((a, b) => b.at - a.at);
+      });
       return res.json({ jobs });
     }
     if (req.method !== "POST") return res.status(405).json({ error: "지원하지 않는 요청이에요" });
@@ -289,6 +315,24 @@ exports.updateProfile = onRequest(
       if (!Array.isArray(ps) || ps.length > 5 || !ps.every((p) => okPhoto(p, 180000))) return res.status(400).json({ error: "매장 사진을 다시 골라 주세요" });
       upd.storePhotos = ps;
     }
+    const strList = (a, max, each) => Array.isArray(a) ? a.slice(0, max).map((x) => clip(x, each)).filter(Boolean) : null;
+    if (col === "workers" && body.basic) {
+      const b = body.basic;
+      const name = clip(b.name, 20), regions = strList(b.regions, 5, 20), jobTypes = strList(b.jobTypes, 10, 20);
+      const days = strList(b.availableDays, 7, 2), times = strList(b.availableTimes, 6, 10);
+      if (!name || !regions || !regions.length || !jobTypes || !jobTypes.length || !days || !days.length || !times || !times.length) {
+        return res.status(400).json({ error: "이름·희망 지역·직종·요일·시간대를 모두 채워 주세요" });
+      }
+      Object.assign(upd, { name, regions, jobTypes, availableDays: days, availableTimes: times });
+    }
+    if (col === "employers" && body.store) {
+      const b = body.store;
+      const storeName = clip(b.storeName, 40), bizType = clip(b.bizType, 20), address = clip(b.address, 120);
+      if (!storeName || !bizType || !address) return res.status(400).json({ error: "매장명·업종·주소를 모두 채워 주세요" });
+      Object.assign(upd, { storeName, bizType, address, zonecode: clip(b.zonecode, 10), addressDetail: clip(b.addressDetail, 40),
+        addressGuide: clip(b.addressGuide, 60), employeeCount: clip(b.employeeCount, 10) });
+    }
+    if ("marketingConsent" in body) upd.marketingConsent = !!body.marketingConsent;
     if (!Object.keys(upd).length) return res.status(400).json({ error: "바꿀 내용이 없어요" });
 
     const mine = (await findAccountsByPhone(user.phone_number)).filter((a) => a.col === col);
@@ -298,5 +342,87 @@ exports.updateProfile = onRequest(
     await Promise.all(mine.map((a) => db.collection(col).doc(a.id).update(upd)));
     delete upd.lastUpdated;
     return res.json({ ok: true, ...upd });
+  }
+);
+
+// 알바 지원: GET = 내 지원 목록, POST {action:"apply"|"cancel", jobId}
+exports.applyJob = onRequest(
+  { region: "asia-northeast3", maxInstances: 5, timeoutSeconds: 15 },
+  async (req, res) => {
+    if (cors(req, res, "GET, POST", "Authorization, Content-Type")) return;
+    const user = await authUser(req);
+    if (!user) return res.status(401).json({ error: "로그인이 필요해요" });
+    const db = admin.firestore();
+    const workers = (await findAccountsByPhone(user.phone_number)).filter((a) => a.col === "workers");
+    const me = workers.find((a) => a.data.status === "가입완료") || workers[0];
+    if (!me) return res.status(403).json({ error: "알바로 가입한 뒤 지원할 수 있어요" });
+
+    if (req.method === "GET") {
+      const snap = await db.collection("applications").where("workerUid", "==", user.uid).limit(200).get();
+      const apps = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((a) => a.status !== "취소");
+      const jdocs = apps.length ? await db.getAll(...apps.map((a) => db.collection("jobs").doc(a.jobId))) : [];
+      const jm = Object.fromEntries(jdocs.filter((d) => d.exists).map((d) => [d.id, publicJob(d.id, d.data())]));
+      const list = apps.filter((a) => jm[a.jobId]).map((a) => ({ appId: a.id, at: a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0, job: jm[a.jobId] }))
+        .sort((a, b) => b.at - a.at);
+      return res.json({ applications: list });
+    }
+    if (req.method !== "POST") return res.status(405).json({ error: "지원하지 않는 요청이에요" });
+    const body = req.body || {};
+    const jobId = clip(body.jobId, 64);
+    const appRef = db.collection("applications").doc(`${jobId}_${user.uid}`);
+    if (body.action === "cancel") {
+      const a = await appRef.get();
+      if (!a.exists) return res.status(404).json({ error: "지원 기록이 없어요" });
+      await appRef.update({ status: "취소", canceledAt: admin.firestore.FieldValue.serverTimestamp() });
+      return res.json({ ok: true });
+    }
+    if (me.data.status !== "가입완료") return res.status(403).json({ error: "회원가입을 끝낸 뒤 지원할 수 있어요" });
+    const job = await db.collection("jobs").doc(jobId).get();
+    if (!job.exists || job.data().status !== "open" || job.data().date < todayKST()) return res.status(400).json({ error: "모집이 끝난 공고예요" });
+    const age = ageFrom(me.data.birthDate);
+    if (age !== null && age < 18 && (job.data().end > "22:00" || job.data().end < job.data().start || job.data().start < "06:00")) {
+      return res.status(400).json({ error: "만 18세 미만은 밤 10시~오전 6시 근무 공고에 지원할 수 없어요" });
+    }
+    const prev = await appRef.get();
+    if (prev.exists && prev.data().status !== "취소") return res.json({ ok: true, already: true });
+    await appRef.set({ jobId, ownerUid: job.data().ownerUid, workerId: me.id, workerUid: user.uid, status: "지원",
+      createdAt: admin.firestore.FieldValue.serverTimestamp() });
+    return res.json({ ok: true });
+  }
+);
+
+// 같은 번호로 이미 가입했는지 (회원가입 1단계에서 확인)
+exports.phoneStatus = onRequest(
+  { region: "asia-northeast3", maxInstances: 3, timeoutSeconds: 10 },
+  async (req, res) => {
+    if (cors(req, res, "POST", "Content-Type")) return;
+    const digits = String((req.body && req.body.phone) || "").replace(/\D/g, "");
+    if (!/^01\d{8,9}$/.test(digits)) return res.status(400).json({ error: "번호를 확인해 주세요" });
+    const found = (await findAccountsByPhone("+82" + digits.slice(1))).filter((a) => a.data.status === "가입완료");
+    const type = req.body && req.body.type === "employer" ? "employers" : "workers";
+    return res.json({ exists: found.some((a) => a.col === type) });
+  }
+);
+
+// 회원 탈퇴: 이 번호의 가입 정보·공고·지원 기록과 로그인 계정을 지워요
+exports.deleteAccount = onRequest(
+  { region: "asia-northeast3", maxInstances: 3, timeoutSeconds: 30 },
+  async (req, res) => {
+    if (cors(req, res, "POST", "Authorization, Content-Type")) return;
+    if (req.method !== "POST") return res.status(405).json({ error: "지원하지 않는 요청이에요" });
+    const user = await authUser(req);
+    if (!user) return res.status(401).json({ error: "로그인이 필요해요" });
+    if (!req.body || req.body.confirm !== "탈퇴") return res.status(400).json({ error: "확인 문구를 입력해 주세요" });
+    const db = admin.firestore();
+    const refs = (await findAccountsByPhone(user.phone_number)).map((a) => db.collection(a.col).doc(a.id));
+    const jobs = await db.collection("jobs").where("ownerUid", "==", user.uid).get();
+    const appsW = await db.collection("applications").where("workerUid", "==", user.uid).get();
+    const appsE = await db.collection("applications").where("ownerUid", "==", user.uid).get();
+    [...jobs.docs, ...appsW.docs, ...appsE.docs].forEach((d) => refs.push(d.ref));
+    for (let i = 0; i < refs.length; i += 400) {
+      const batch = db.batch(); refs.slice(i, i + 400).forEach((r) => batch.delete(r)); await batch.commit();
+    }
+    try { await admin.auth().deleteUser(user.uid); } catch (e) { console.error("auth delete", e); }
+    return res.json({ ok: true, deleted: refs.length });
   }
 );
