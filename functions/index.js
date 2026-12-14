@@ -54,3 +54,84 @@ exports.verifyBusiness = onRequest(
     }
   }
 );
+
+// 로그인한 휴대폰 번호로 가입 기록(알바생·사장님)을 찾아 돌려줘요.
+// 가입 기록은 화면에서 직접 읽을 수 없게 막혀 있어서, 서버가 로그인 토큰을 확인한 뒤 본인 것만 보여줘요.
+exports.myAccount = onRequest(
+  { region: "asia-northeast3", maxInstances: 5, timeoutSeconds: 15 },
+  async (req, res) => {
+    const origin = req.get("origin") || "";
+    if (ALLOWED.includes(origin)) res.set("Access-Control-Allow-Origin", origin);
+    res.set("Vary", "Origin");
+    if (req.method === "OPTIONS") {
+      res.set("Access-Control-Allow-Methods", "GET");
+      res.set("Access-Control-Allow-Headers", "Authorization");
+      return res.status(204).send("");
+    }
+    const m = (req.get("authorization") || "").match(/^Bearer (.+)$/);
+    if (!m) return res.status(401).json({ error: "로그인이 필요해요" });
+    let token;
+    try { token = await admin.auth().verifyIdToken(m[1]); }
+    catch (e) { return res.status(401).json({ error: "로그인이 만료됐어요" }); }
+    const e164 = token.phone_number || "";
+    const local = e164.startsWith("+82") ? "0" + e164.slice(3) : "";
+    if (!/^01\d{8,9}$/.test(local)) return res.json({ accounts: [] });
+    const dashed = local.length === 11
+      ? `${local.slice(0, 3)}-${local.slice(3, 7)}-${local.slice(7)}`
+      : `${local.slice(0, 3)}-${local.slice(3, 6)}-${local.slice(6)}`;
+
+    const db = admin.firestore();
+    const accounts = [];
+    for (const col of ["workers", "employers"]) {
+      for (const p of [dashed, local]) {
+        const snap = await db.collection(col).where("phone", "==", p).limit(5).get();
+        snap.forEach((d) => {
+          const v = d.data();
+          if (accounts.some((a) => a.id === d.id)) return;
+          accounts.push({
+            id: d.id,
+            type: col === "workers" ? "worker" : "employer",
+            name: v.name || "",
+            storeName: v.storeName || "",
+            status: v.status || "",
+            registeredAt: v.registeredAt || "",
+            regions: v.regions || [], jobTypes: v.jobTypes || [],
+            availableDays: v.availableDays || [], availableTimes: v.availableTimes || [],
+            careerMethod: v.careerMethod || "",
+            bizType: v.bizType || "", address: v.address || "", addressDetail: v.addressDetail || "",
+            bizVerified: !!(v.bizCheck && v.bizCheck.status === "nts_ok"),
+          });
+        });
+      }
+    }
+    accounts.sort((a, b) => (a.status === "가입완료" ? -1 : 1) - (b.status === "가입완료" ? -1 : 1));
+    return res.json({ accounts });
+  }
+);
+
+// 공개된 단기 알바 공고 목록 (누구나 조회). 공고는 관리자 권한으로만 등록돼요.
+exports.listJobs = onRequest(
+  { region: "asia-northeast3", maxInstances: 5, timeoutSeconds: 15 },
+  async (req, res) => {
+    const origin = req.get("origin") || "";
+    if (ALLOWED.includes(origin)) res.set("Access-Control-Allow-Origin", origin);
+    res.set("Vary", "Origin");
+    if (req.method === "OPTIONS") { res.set("Access-Control-Allow-Methods", "GET"); return res.status(204).send(""); }
+    try {
+      const snap = await admin.firestore().collection("jobs").where("status", "==", "open").limit(200).get();
+      const jobs = snap.docs.map((d) => {
+        const v = d.data();
+        return {
+          id: d.id, title: v.title || "", storeName: v.storeName || "", jobType: v.jobType || "",
+          wage: v.wage || 0, date: v.date || "", time: v.time || "", address: v.address || "",
+          lat: typeof v.lat === "number" ? v.lat : null, lng: typeof v.lng === "number" ? v.lng : null,
+        };
+      });
+      res.set("Cache-Control", "public, max-age=60");
+      return res.json({ jobs });
+    } catch (e) {
+      console.error("listJobs failed", e);
+      return res.status(500).json({ jobs: [] });
+    }
+  }
+);

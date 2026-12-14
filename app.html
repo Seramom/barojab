@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>내 홈 · OJOb</title>
+<link rel="icon" type="image/png" href="OJOb_app_icon_plum.png"/>
+<link rel="apple-touch-icon" href="OJOb_app_icon_plum.png"/>
+<style>
+:root{--p:#7A3BFF;--p2:#5820CC;--misty:#F4ECFF;--lilac:#E2D4FF;--ink:#1E1B2E;--sub:#6B6390;--muted:#9A93B5;--g:#22C58B;--a:#FF5C8A;--bg:#F7F5FC;--line:#ECE7F7;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Apple SD Gothic Neo','Noto Sans KR',sans-serif;color:var(--ink);background:var(--bg);word-break:keep-all;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:12px 20px;background:#fff;border-bottom:1px solid var(--line)}
+.nav-logo img{height:26px;display:block}
+.nav-r{display:flex;gap:14px;align-items:center;font-size:.82rem;color:var(--sub)}
+.nav-r button{background:none;border:0;color:var(--sub);font:inherit;cursor:pointer}
+.wrap{max-width:760px;margin:0 auto;padding:22px 18px 60px}
+.hello{font-size:1.35rem;font-weight:800;line-height:1.3}
+.hello small{display:block;font-size:.82rem;font-weight:600;color:var(--sub);margin-top:4px}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:.72rem;font-weight:800;padding:4px 10px;border-radius:99px;background:var(--misty);color:var(--p)}
+.tabs{display:flex;gap:6px;margin:20px 0 14px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;padding:10px 16px;border-radius:99px;border:1.5px solid var(--line);background:#fff;font:700 .86rem inherit;color:var(--sub);cursor:pointer;min-height:42px}
+.tab.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.panel{display:none}.panel.on{display:block}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:12px}
+.card h3{font-size:1rem;font-weight:800;margin-bottom:4px}
+.card p.sub{font-size:.82rem;color:var(--sub);line-height:1.5}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.chip{padding:8px 14px;border-radius:99px;border:1.5px solid var(--lilac);background:#fff;color:var(--p);font:700 .82rem inherit;cursor:pointer;min-height:38px}
+.chip.on{background:var(--p);color:#fff;border-color:var(--p)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:12px 18px;border-radius:14px;border:0;background:var(--p);color:#fff;font:800 .88rem inherit;cursor:pointer;text-decoration:none;min-height:44px}
+.btn.ghost{background:var(--misty);color:var(--p)}
+.empty{text-align:center;padding:34px 16px 30px}
+.empty .ic{font-size:2.2rem;margin-bottom:10px}
+.empty b{display:block;font-size:.98rem;margin-bottom:6px}
+.empty span{font-size:.82rem;color:var(--sub);line-height:1.55}
+.job{display:flex;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.job:first-child{border-top:0}
+.job .ic{flex:none;width:44px;height:44px;border-radius:12px;background:var(--misty);display:grid;place-items:center;font-size:1.3rem}
+.job .t{font-weight:800;font-size:.92rem}
+.job .m{font-size:.78rem;color:var(--sub);margin-top:3px}
+.job .w{margin-left:auto;text-align:right;font-weight:800;color:var(--p);font-size:.9rem;white-space:nowrap}
+.kv{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px 12px;font-size:.85rem;margin-top:10px}
+.kv dt{color:var(--sub)}.kv dd{font-weight:700}
+.lock{position:relative;overflow:hidden}
+.lock .blur{filter:blur(5px);opacity:.55;pointer-events:none;user-select:none}
+.lock .over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.85));text-align:center;padding:16px}
+.lock .over b{font-size:.92rem}
+.lock .over span{font-size:.78rem;color:var(--sub)}
+.pbadge{font-size:.7rem;font-weight:800;padding:3px 9px;border-radius:99px;background:linear-gradient(90deg,#7A3BFF,#B15CFF);color:#fff}
+.toggle{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line);font-size:.88rem}
+.toggle:first-of-type{border-top:0}
+.sw{width:44px;height:26px;border-radius:99px;background:var(--line);position:relative;border:0;cursor:pointer}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.sw.on{background:var(--p)}.sw.on::after{left:21px}
+.loading{text-align:center;padding:80px 16px;color:var(--sub);font-size:.9rem}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:99px;font-size:.84rem;font-weight:600;z-index:50;white-space:nowrap}
+@media(max-width:480px){.wrap{padding:18px 14px 50px}.hello{font-size:1.2rem}.kv{grid-template-columns:84px minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html" class="nav-logo"><img src="OJOb_logo.png" alt="OJOb"/></a>
+  <div class="nav-r"><span id="nav-phone"></span><button onclick="logout()">로그아웃</button></div>
+</nav>
+
+<div class="wrap">
+  <div id="loading" class="loading">내 정보를 불러오고 있어요…</div>
+
+  <!-- 가입 기록 없음 -->
+  <div id="no-account" style="display:none">
+    <div class="card empty">
+      <div class="ic">👋</div>
+      <b>이 번호로 가입한 기록이 없어요</b>
+      <span>알바생 또는 사장님으로 가입하면 바로 이용할 수 있어요.</span>
+      <div class="chips" style="justify-content:center;margin-top:18px">
+        <a class="btn" href="signup.html?type=worker">알바로 가입하기</a>
+        <a class="btn ghost" href="signup.html?type=employer">사장님으로 가입하기</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────── 알바생 홈 ───────── -->
+  <div id="worker" style="display:none">
+    <div class="row">
+      <div class="hello"><span id="w-name"></span>님, 오늘도 반가워요<small id="w-sub"></small></div>
+      <span class="badge">👤 알바생</span>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab on" data-p="w-near">근처 단기 알바</button>
+      <button class="tab" data-p="w-apply">지원 현황</button>
+      <button class="tab" data-p="w-profile">내 프로필·경력</button>
+      <button class="tab" data-p="w-alert">알림 설정</button>
+    </div>
+
+    <div class="panel on" id="w-near">
+      <div class="card">
+        <div class="row">
+          <div><h3>내 주변 단기 알바</h3><p class="sub" id="w-loc">거리 기준을 고르면 가까운 공고만 보여드려요.</p></div>
+          <button class="btn ghost" id="w-locbtn" onclick="useMyLocation()">📍 내 위치로 찾기</button>
+        </div>
+        <div class="chips" id="dist-chips">
+          <button class="chip on" data-km="5">5km 이내</button>
+          <button class="chip" data-km="10">10km 이내</button>
+          <button class="chip" data-km="15">15km 이내</button>
+          <button class="chip" data-km="0">전체</button>
+        </div>
+        <div class="chips" id="type-chips"></div>
+      </div>
+      <div class="card" id="job-list"></div>
+    </div>
+
+    <div class="panel" id="w-apply">
+      <div class="card empty"><div class="ic">📮</div><b>아직 지원한 공고가 없어요</b><span>근처 단기 알바에서 마음에 드는 공고에 지원하면<br/>여기에서 진행 상황을 볼 수 있어요.</span>
+        <div style="margin-top:16px"><button class="btn ghost" onclick="openTab('w-near')">근처 알바 보러 가기</button></div></div>
+    </div>
+
+    <div class="panel" id="w-profile">
+      <div class="card"><h3>내 프로필</h3><dl class="kv" id="w-kv"></dl></div>
+      <div class="card"><div class="row"><div><h3>내 경력</h3><p class="sub">일한 곳이 쌓이면 링크 하나로 보여줄 수 있어요.</p></div><a class="btn ghost" href="portfolio.html">포트폴리오 예시</a></div>
+        <div class="empty" style="padding:22px 0 6px"><div class="ic">🗂️</div><b>등록된 경력이 없어요</b><span>OJOb에서 일을 마치면 경력이 자동으로 쌓여요.</span></div></div>
+    </div>
+
+    <div class="panel" id="w-alert">
+      <div class="card"><h3>알림 설정</h3><p class="sub">설정은 이 기기에 저장돼요.</p>
+        <div style="margin-top:8px">
+          <div class="toggle">내 근처 새 공고 문자 알림<button class="sw on" data-k="alertNear" aria-label="내 근처 새 공고 문자 알림"></button></div>
+          <div class="toggle">지원 결과 알림<button class="sw on" data-k="alertResult" aria-label="지원 결과 알림"></button></div>
+          <div class="toggle">이벤트·혜택 소식<button class="sw" data-k="alertPromo" aria-label="이벤트·혜택 소식"></button></div>
+        </div></div>
+    </div>
+  </div>
+
+  <!-- ───────── 사장님 홈 ───────── -->
+  <div id="employer" style="display:none">
+    <div class="row">
+      <div class="hello"><span id="e-name"></span> 사장님, 반가워요<small id="e-sub"></small></div>
+      <span class="badge">🏢 사장님</span>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab on" data-p="e-jobs">내 공고</button>
+      <button class="tab" data-p="e-applicants">지원자</button>
+      <button class="tab" data-p="e-talent">알바 찾기</button>
+      <button class="tab" data-p="e-store">매장 정보</button>
+    </div>
+
+    <div class="panel on" id="e-jobs">
+      <div class="card empty"><div class="ic">📝</div><b>올린 공고가 없어요</b><span>근무 날짜·시간·시급만 적으면 3분이면 올릴 수 있어요.<br/>공고 등록은 무료예요.</span>
+        <div style="margin-top:16px"><a class="btn" href="post-job.html">+ 공고 올리기</a></div></div>
+    </div>
+
+    <div class="panel" id="e-applicants">
+      <div class="card empty"><div class="ic">🙋</div><b>아직 지원자가 없어요</b><span>공고를 올리면 지원한 알바의 경력과 조건을<br/>여기서 비교할 수 있어요.</span></div>
+    </div>
+
+    <div class="panel" id="e-talent">
+      <div class="card lock">
+        <div class="blur">
+          <h3>근처 알바 리스트</h3>
+          <div class="job"><div class="ic">☕</div><div><div class="t">알바생 A · 카페 경력 6개월</div><div class="m">1.2km · 평일 오후 가능</div></div></div>
+          <div class="job"><div class="ic">🍽️</div><div><div class="t">알바생 B · 홀서빙 경력 5개월</div><div class="m">2.4km · 주말 가능</div></div></div>
+          <div class="job"><div class="ic">🧾</div><div><div class="t">알바생 C · 편의점 경력 3개월</div><div class="m">3.1km · 야간 가능</div></div></div>
+        </div>
+        <div class="over"><span class="pbadge">🔒 프리미엄</span><b>내 매장 근처 알바 리스트 보기</b><span>거리·가능 시간·경력으로 가까운 알바를 먼저 볼 수 있어요.</span></div>
+      </div>
+      <div class="card lock">
+        <div class="blur">
+          <h3>매칭률 높은 알바</h3>
+          <div class="job"><div class="ic">⭐</div><div><div class="t">매칭률 92% · 카페 바리스타</div><div class="m">경력 확인됨 · 0.8km</div></div></div>
+          <div class="job"><div class="ic">⭐</div><div><div class="t">매칭률 87% · 홀서빙</div><div class="m">시간 일치 · 2.1km</div></div></div>
+        </div>
+        <div class="over"><span class="pbadge">🔒 프리미엄</span><b>매칭률 높은 알바 먼저 보기</b><span>내 공고 조건과 잘 맞는 알바를 위에서부터 보여드려요.</span></div>
+      </div>
+      <div class="card lock">
+        <div class="blur"><h3>경력 확인 알바 열람</h3><div class="job"><div class="ic">✅</div><div><div class="t">확인된 경력 3건 · 14개월</div><div class="m">포트폴리오 전체 보기</div></div></div></div>
+        <div class="over"><span class="pbadge">🔒 프리미엄</span><b>경력 확인된 알바 프로필 열람</b><span>확인된 경력과 근무 이력을 자세히 볼 수 있어요.</span></div>
+      </div>
+    </div>
+
+    <div class="panel" id="e-store">
+      <div class="card"><h3>매장 정보</h3><dl class="kv" id="e-kv"></dl></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast = t => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2400); };
+function openTab(id) {
+  const scope = $(id).closest('#worker, #employer');
+  scope.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.p === id));
+  scope.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === id));
+}
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => openTab(b.dataset.p)));
+
+// 알림 설정 (이 기기에 저장)
+document.querySelectorAll('.sw').forEach(sw => {
+  try { const v = localStorage.getItem('ojob_' + sw.dataset.k); if (v !== null) sw.classList.toggle('on', v === '1'); } catch (e) {}
+  sw.addEventListener('click', () => { sw.classList.toggle('on'); try { localStorage.setItem('ojob_' + sw.dataset.k, sw.classList.contains('on') ? '1' : '0'); } catch (e) {} toast('알림 설정을 저장했어요'); });
+});
+
+// ── 알바생: 근처 공고 ──
+let jobs = [], maxKm = 5, myPos = null, jobType = '';
+const JOB_ICON = { '카페':'☕','음식점':'🍽️','편의점':'🏪','판매':'🛍️','사무':'💼','행사':'🎪','물류':'📦' };
+function km(a, b) {
+  const R = 6371, r = x => x * Math.PI / 180;
+  const dLat = r(b.lat - a.lat), dLng = r(b.lng - a.lng);
+  const h = Math.sin(dLat/2)**2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng/2)**2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function renderJobs() {
+  const box = $('job-list');
+  let list = jobs.map(j => ({ ...j, d: (myPos && j.lat != null) ? km(myPos, j) : null }));
+  if (jobType) list = list.filter(j => (j.jobType || '').includes(jobType));
+  if (maxKm && myPos) list = list.filter(j => j.d != null && j.d <= maxKm);
+  list.sort((a, b) => (a.d ?? 1e9) - (b.d ?? 1e9));
+  if (!list.length) {
+    const where = maxKm ? `${maxKm}km 이내` : '지금';
+    box.innerHTML = `<div class="empty"><div class="ic">🔍</div><b>${where} 올라온 단기 알바가 없어요</b><span>${myPos || !maxKm ? '거리를 넓혀 보거나, 새 공고가 올라오면 문자로 알려드릴게요.' : '📍 내 위치로 찾기를 누르면 가까운 공고부터 보여드려요.'}</span>
+      <div style="margin-top:16px"><button class="btn ghost" onclick="${maxKm && maxKm < 15 ? `setKm(${maxKm + 5})` : `openTab('w-alert')`}">${maxKm && maxKm < 15 ? `${maxKm + 5}km로 넓혀 보기` : '새 공고 알림 받기'}</button></div></div>`;
+    return;
+  }
+  box.innerHTML = `<h3 style="margin-bottom:6px">공고 ${list.length}개</h3>` + list.map(j => `
+    <div class="job"><div class="ic">${JOB_ICON[Object.keys(JOB_ICON).find(k => (j.jobType||'').includes(k))] || '💼'}</div>
+      <div><div class="t">${esc(j.title)}</div><div class="m">${esc(j.storeName)}${j.d != null ? ' · ' + j.d.toFixed(1) + 'km' : ''}${j.date ? ' · ' + esc(j.date) : ''}${j.time ? ' ' + esc(j.time) : ''}</div></div>
+      <div class="w">${j.wage ? '시급 ' + Number(j.wage).toLocaleString() + '원' : ''}</div></div>`).join('');
+}
+function setKm(k) {
+  maxKm = k;
+  document.querySelectorAll('#dist-chips .chip').forEach(c => c.classList.toggle('on', Number(c.dataset.km) === k));
+  renderJobs();
+}
+document.querySelectorAll('#dist-chips .chip').forEach(c => c.addEventListener('click', () => setKm(Number(c.dataset.km))));
+function useMyLocation() {
+  if (!navigator.geolocation) return toast('이 기기에서는 위치를 쓸 수 없어요');
+  $('w-locbtn').textContent = '위치 확인 중…';
+  navigator.geolocation.getCurrentPosition(p => {
+    myPos = { lat: p.coords.latitude, lng: p.coords.longitude };
+    $('w-locbtn').textContent = '📍 내 위치 기준';
+    $('w-loc').textContent = '현재 위치에서 가까운 순으로 보여드려요.';
+    renderJobs();
+  }, () => { $('w-locbtn').textContent = '📍 내 위치로 찾기'; toast('위치 권한을 허용하면 가까운 공고를 볼 수 있어요'); }, { timeout: 10000 });
+}
+async function loadJobs() {
+  try {
+    const r = await fetch('https://asia-northeast3-ojob-75ce8.cloudfunctions.net/listJobs');
+    jobs = r.ok ? (await r.json()).jobs || [] : [];
+  } catch (e) { jobs = []; }
+  renderJobs();
+}
+
+function kv(el, rows) { $(el).innerHTML = rows.filter(r => r[1]).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join(''); }
+
+function showWorker(a) {
+  $('worker').style.display = 'block';
+  $('w-name').textContent = a.name || '알바';
+  $('w-sub').textContent = (a.regions || []).length ? '관심 지역 · ' + a.regions.join(', ') : '';
+  kv('w-kv', [['이름', a.name], ['관심 지역', (a.regions||[]).join(', ')], ['희망 직종', (a.jobTypes||[]).join(', ')],
+    ['가능 요일', (a.availableDays||[]).join(', ')], ['가능 시간', (a.availableTimes||[]).join(', ')], ['가입 상태', a.status === '가입완료' ? '가입 완료' : '가입 진행 중']]);
+  const types = (a.jobTypes || []).slice(0, 5);
+  $('type-chips').innerHTML = types.length ? ['전체 직종', ...types].map((t, i) => `<button class="chip${i ? '' : ' on'}" data-t="${i ? esc(t) : ''}">${esc(t)}</button>`).join('') : '';
+  $('type-chips').querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
+    jobType = c.dataset.t; $('type-chips').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === c)); renderJobs();
+  }));
+  loadJobs();
+}
+function showEmployer(a) {
+  $('employer').style.display = 'block';
+  $('e-name').textContent = a.storeName || a.name || '';
+  $('e-sub').textContent = a.address ? '📍 ' + a.address : '';
+  kv('e-kv', [['매장 이름', a.storeName], ['업종', a.bizType], ['주소', [a.address, a.addressDetail].filter(Boolean).join(' ')],
+    ['대표자', a.name], ['사업자 확인', a.bizVerified ? '국세청 확인 완료' : '확인 대기'], ['가입 상태', a.status === '가입완료' ? '가입 완료' : '가입 진행 중']]);
+}
+function showAccounts(list, phone) {
+  $('loading').style.display = 'none';
+  $('nav-phone').textContent = (phone || '').replace('+82', '0').replace(/(\d{3})(\d{3,4})(\d{4})/, '$1-****-$3');
+  if (!list) { $('no-account').style.display = 'block'; $('no-account').querySelector('b').textContent = '내 정보를 불러오지 못했어요'; $('no-account').querySelector('span').textContent = '잠시 후 새로고침해 주세요. 계속 안 되면 sara.lee@seedarchive.io로 알려 주세요.'; return; }
+  if (!list.length) { $('no-account').style.display = 'block'; return; }
+  const want = new URLSearchParams(location.search).get('as');
+  const a = list.find(x => x.type === want) || list[0];
+  a.type === 'worker' ? showWorker(a) : showEmployer(a);
+}
+async function logout() { if (window.ojobSignOut) await window.ojobSignOut(); location.href = 'index.html'; }
+</script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  const app = initializeApp({
+    apiKey: "AIzaSyCvoY7a5higrhCpDussWMHBqIbXvbHBwuQ",
+    authDomain: "ojob-75ce8.firebaseapp.com",
+    projectId: "ojob-75ce8",
+    storageBucket: "ojob-75ce8.firebasestorage.app",
+    messagingSenderId: "862980916981",
+    appId: "1:862980916981:web:6594716e3d7818911727bc"
+  });
+  const auth = getAuth(app);
+  window.ojobSignOut = () => signOut(auth);
+  onAuthStateChanged(auth, async u => {
+    if (!u) { location.replace('login.html?next=app'); return; }
+    try {
+      const t = await u.getIdToken();
+      const r = await fetch("https://asia-northeast3-ojob-75ce8.cloudfunctions.net/myAccount", { headers: { Authorization: "Bearer " + t } });
+      showAccounts(r.ok ? (await r.json()).accounts : null, u.phoneNumber);
+    } catch (e) { showAccounts(null, u.phoneNumber); }
+  });
+</script>
+</body>
+</html>
