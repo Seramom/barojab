@@ -805,7 +805,8 @@ async function nextStep() {
     if (window.updateFirebase && userType) {
       const stepData = collectStepData(currentStep);
       if (Object.keys(stepData).length > 0) {
-        await window.updateFirebase(stepData);
+        const ok = await window.updateFirebase(stepData);
+        if (!ok) { showSaveError(); return; }
       }
     }
 
@@ -813,6 +814,17 @@ async function nextStep() {
     showStep(currentStep);
     window.scrollTo(0,0);
   }
+}
+
+function showSaveError() {
+  let el = document.getElementById('save-error');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'save-error';
+    el.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2b2140;color:#fff;padding:12px 18px;border-radius:12px;font-size:.88rem;font-weight:700;z-index:9999;max-width:90%;text-align:center';
+    document.body.appendChild(el);
+  }
+  el.textContent = '저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
+  el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 4000);
 }
 
 // 현재 단계 데이터만 수집
@@ -1229,38 +1241,48 @@ showStep(0);
 
 
   // 문서 ID 관리 (단계별 업데이트용)
+  // 휴대폰 본인인증은 다른 페이지로 갔다 돌아오기 때문에, 작성 중인 가입 문서를 이 탭에 기억해 둬요
   let currentDocId = null;
+  try { const s = JSON.parse(sessionStorage.getItem('ojob_doc') || 'null'); if (s && s.id) { currentDocId = s.id; window._ojobType = s.type; } } catch (e) {}
 
   window.updateFirebase = async function(stepData) {
     try {
-      const col = (stepData.type || window._ojobType || 'workers') === 'worker' ? 'workers' : 'employers';
-      if (stepData.type && window._ojobType && stepData.type !== window._ojobType) currentDocId = null;
+      if (stepData.type && window._ojobType && stepData.type !== window._ojobType) { currentDocId = null; }
       if (stepData.type) window._ojobType = stepData.type;
+      const type = window._ojobType || (typeof userType !== 'undefined' ? userType : null) || 'worker';
+      window._ojobType = type;
+      const col = type === 'worker' ? 'workers' : 'employers';
+      const { doc, updateDoc } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
+      const { status, ...rest0 } = stepData;
+      // 휴대폰 번호는 로그인할 때 계정을 찾는 열쇠라서, 인증 이후엔 매번 같이 저장해요
+      const ph = document.getElementById('phone-input')?.value || '';
+      const rest = (ph && currentStep >= 1) ? { phone: ph, ...rest0 } : rest0;
 
-      if (!currentDocId) {
-        // 첫 저장 - 새 문서 생성
-        const docRef = await addDoc(collection(db, col), {
-          ...stepData,
-          createdAt: serverTimestamp(),
-          lastUpdated: serverTimestamp()
-        });
-        currentDocId = docRef.id;
-        console.log('✅ 신규 문서 생성:', currentDocId);
-      } else {
-        // 이후 단계 - 기존 문서 업데이트
-        const { doc, updateDoc } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
-        await updateDoc(doc(db, col, currentDocId), {
-          ...stepData,
-          lastUpdated: serverTimestamp()
-        });
-        console.log('✅ 문서 업데이트:', currentDocId);
+      if (currentDocId) {
+        try {
+          await updateDoc(doc(db, col, currentDocId), { ...rest, ...(status ? { status } : {}), lastUpdated: serverTimestamp() });
+        } catch (e) {
+          console.warn('기존 문서 이어쓰기 실패, 새로 저장해요', e);
+          currentDocId = null;
+        }
       }
+      if (!currentDocId) {
+        // 새 문서는 항상 '가입중'으로 만들고, 완료 상태는 바로 이어서 반영해요
+        const docRef = await addDoc(collection(db, col), { ...rest, type, status: '가입중', createdAt: serverTimestamp(), lastUpdated: serverTimestamp() });
+        currentDocId = docRef.id;
+        if (status && status !== '가입중') await updateDoc(doc(db, col, currentDocId), { status, lastUpdated: serverTimestamp() });
+      }
+      try {
+        if (status === '가입완료') sessionStorage.removeItem('ojob_doc');
+        else sessionStorage.setItem('ojob_doc', JSON.stringify({ id: currentDocId, type }));
+      } catch (e) {}
       return true;
     } catch (e) {
       console.error('❌ Firebase 오류:', e);
       return false;
     }
   };
+
 
   window.saveToFirebase = async function(userData) {
     try {
