@@ -115,7 +115,8 @@ body{word-break:keep-all;}
     <div id="logged-in" style="display:none;text-align:center">
       <div style="font-size:2rem;margin-bottom:8px">✅</div>
       <div style="font-weight:800;margin-bottom:6px">로그인됐어요</div>
-      <div class="form-hint" id="me-phone" style="margin-bottom:18px"></div>
+      <div class="form-hint" id="me-phone" style="margin-bottom:12px"></div>
+      <div id="me-accounts" style="text-align:left;margin-bottom:18px"></div>
       <a class="btn-main" href="index.html" style="display:block;text-decoration:none;text-align:center;line-height:1.2">홈으로</a>
       <button class="send-btn" onclick="logout()" style="margin-top:12px;width:100%">로그아웃</button>
     </div>
@@ -173,6 +174,21 @@ function showLoggedIn(phone) {
   const p = (phone || '').replace('+82', '0');
   document.getElementById('me-phone').textContent = p ? p.replace(/(\d{3})(\d{3,4})(\d{4})/, '$1-****-$3') : '';
 }
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function showAccounts(list) {
+  const box = document.getElementById('me-accounts');
+  if (!list) { box.innerHTML = '<div class="form-hint">가입 정보를 불러오지 못했어요. 잠시 후 다시 들어와 주세요.</div>'; return; }
+  if (!list.length) {
+    box.innerHTML = '<div style="background:var(--misty);border-radius:12px;padding:14px;font-size:.85rem;line-height:1.5">이 번호로 가입한 기록이 없어요.<br/><a href="signup.html" style="color:var(--p);font-weight:700">회원가입 하러 가기 →</a></div>';
+    return;
+  }
+  document.querySelector('#logged-in > div:nth-child(2)').textContent = (list[0].name ? list[0].name + '님, ' : '') + '반가워요!';
+  box.innerHTML = list.map(a => `
+    <div style="border:1.5px solid var(--lilac);border-radius:12px;padding:12px 14px;margin-bottom:8px;font-size:.85rem;line-height:1.55">
+      <div style="font-weight:800">${a.type === 'worker' ? '👤 알바생' : '🏢 사장님'}${a.storeName ? ' · ' + esc(a.storeName) : ''}</div>
+      <div style="color:var(--muted)">${a.status === '가입완료' ? '가입 완료' : '가입을 마치지 않았어요 · <a href="signup.html?type=' + a.type + '" style="color:var(--p);font-weight:700">이어서 가입하기</a>'}</div>
+    </div>`).join('');
+}
 async function logout() { if (window.ojobSignOut) await window.ojobSignOut(); location.reload(); }
 </script>
 <script type="module">
@@ -194,7 +210,15 @@ async function logout() { if (window.ojobSignOut) await window.ojobSignOut(); lo
   };
   window.ojobConfirmCode = async (code) => { if (!confirmation) throw new Error('no-code'); await confirmation.confirm(code); };
   window.ojobSignOut = () => signOut(auth);
-  onAuthStateChanged(auth, u => { if (u) showLoggedIn(u.phoneNumber); });
+  onAuthStateChanged(auth, async u => {
+    if (!u) return;
+    showLoggedIn(u.phoneNumber);
+    try {
+      const t = await u.getIdToken();
+      const r = await fetch("https://asia-northeast3-ojob-75ce8.cloudfunctions.net/myAccount", { headers: { Authorization: "Bearer " + t } });
+      showAccounts(r.ok ? (await r.json()).accounts : null);
+    } catch (e) { showAccounts(null); }
+  });
 </script>
 </body>
 </html>

@@ -54,3 +54,52 @@ exports.verifyBusiness = onRequest(
     }
   }
 );
+
+// 로그인한 휴대폰 번호로 가입 기록(알바생·사장님)을 찾아 돌려줘요.
+// 가입 기록은 화면에서 직접 읽을 수 없게 막혀 있어서, 서버가 로그인 토큰을 확인한 뒤 본인 것만 보여줘요.
+exports.myAccount = onRequest(
+  { region: "asia-northeast3", maxInstances: 5, timeoutSeconds: 15 },
+  async (req, res) => {
+    const origin = req.get("origin") || "";
+    if (ALLOWED.includes(origin)) res.set("Access-Control-Allow-Origin", origin);
+    res.set("Vary", "Origin");
+    if (req.method === "OPTIONS") {
+      res.set("Access-Control-Allow-Methods", "GET");
+      res.set("Access-Control-Allow-Headers", "Authorization");
+      return res.status(204).send("");
+    }
+    const m = (req.get("authorization") || "").match(/^Bearer (.+)$/);
+    if (!m) return res.status(401).json({ error: "로그인이 필요해요" });
+    let token;
+    try { token = await admin.auth().verifyIdToken(m[1]); }
+    catch (e) { return res.status(401).json({ error: "로그인이 만료됐어요" }); }
+    const e164 = token.phone_number || "";
+    const local = e164.startsWith("+82") ? "0" + e164.slice(3) : "";
+    if (!/^01\d{8,9}$/.test(local)) return res.json({ accounts: [] });
+    const dashed = local.length === 11
+      ? `${local.slice(0, 3)}-${local.slice(3, 7)}-${local.slice(7)}`
+      : `${local.slice(0, 3)}-${local.slice(3, 6)}-${local.slice(6)}`;
+
+    const db = admin.firestore();
+    const accounts = [];
+    for (const col of ["workers", "employers"]) {
+      for (const p of [dashed, local]) {
+        const snap = await db.collection(col).where("phone", "==", p).limit(5).get();
+        snap.forEach((d) => {
+          const v = d.data();
+          if (accounts.some((a) => a.id === d.id)) return;
+          accounts.push({
+            id: d.id,
+            type: col === "workers" ? "worker" : "employer",
+            name: v.name || "",
+            storeName: v.storeName || "",
+            status: v.status || "",
+            registeredAt: v.registeredAt || "",
+          });
+        });
+      }
+    }
+    accounts.sort((a, b) => (a.status === "가입완료" ? -1 : 1) - (b.status === "가입완료" ? -1 : 1));
+    return res.json({ accounts });
+  }
+);
