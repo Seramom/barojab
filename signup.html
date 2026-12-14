@@ -1017,7 +1017,7 @@ function formatBizNum(input) {
   input.value = v;
 }
 // 국세청 진위확인은 서버(Cloud Function) 연결 후 자동으로 켜져요. 비어 있으면 번호 형식만 검사해요.
-const NTS_VERIFY_URL = '';
+const NTS_VERIFY_URL = 'https://asia-northeast3-ojob-75ce8.cloudfunctions.net/verifyBusiness';
 
 function bizChecksumOk(num) {
   const d = num.replace(/\D/g,'').split('').map(Number);
@@ -1048,9 +1048,9 @@ async function verifyBiz() {
       const r = await fetch(NTS_VERIFY_URL, { method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({ b_no: num.replace(/\D/g,''), p_nm: owner, start_dt: open.replace(/-/g,'') }) });
       const j = await r.json();
-      if (j.valid) { bizCheck = { status:'verified', taxStatus: j.status || '' }; return good('✓ 국세청 확인 완료' + (j.status ? ' · ' + j.status : '')); }
-      bizCheck = { status:'mismatch' };
-      return bad('국세청 정보와 일치하지 않아요. 사업자등록증을 다시 확인해 주세요.');
+      if (r.ok && j.valid) { bizCheck = { status:'nts_ok', vid: j.vid || '', taxStatus: j.status || '' }; return good('✓ 국세청 확인 완료' + (j.status ? ' · ' + j.status : '')); }
+      if (r.ok && j.closed) { bizCheck = { status:'closed', vid: j.vid || '' }; return bad('휴업 또는 폐업 상태인 사업자는 가입할 수 없어요.'); }
+      if (r.ok && j.vid) { bizCheck = { status:'mismatch', vid: j.vid }; return bad('국세청 정보와 일치하지 않아요. 사업자등록증을 다시 확인해 주세요.'); }
     } catch (e) { /* 서버 오류 시 관리자 확인으로 넘김 */ }
   }
   bizCheck = { status:'pending' };

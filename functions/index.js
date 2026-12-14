@@ -1,0 +1,56 @@
+// 사장님 가입 시 국세청 사업자등록정보 진위확인
+// 인증키는 코드에 넣지 않고 Secret Manager의 NTS_KEY로만 읽어요.
+const { onRequest } = require("firebase-functions/v2/https");
+const { defineSecret } = require("firebase-functions/params");
+const admin = require("firebase-admin");
+
+admin.initializeApp();
+const NTS_KEY = defineSecret("NTS_KEY");
+const ALLOWED = ["https://ojob.co.kr", "https://www.ojob.co.kr"];
+
+exports.verifyBusiness = onRequest(
+  { region: "asia-northeast3", secrets: [NTS_KEY], maxInstances: 5, timeoutSeconds: 15 },
+  async (req, res) => {
+    const origin = req.get("origin") || "";
+    if (ALLOWED.includes(origin)) res.set("Access-Control-Allow-Origin", origin);
+    res.set("Vary", "Origin");
+    if (req.method === "OPTIONS") {
+      res.set("Access-Control-Allow-Methods", "POST");
+      res.set("Access-Control-Allow-Headers", "Content-Type");
+      return res.status(204).send("");
+    }
+    if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
+
+    const b_no = String(req.body?.b_no || "").replace(/\D/g, "");
+    const start_dt = String(req.body?.start_dt || "").replace(/\D/g, "");
+    const p_nm = String(req.body?.p_nm || "").trim().slice(0, 50);
+    if (b_no.length !== 10 || start_dt.length !== 8 || !p_nm) {
+      return res.status(400).json({ valid: false, error: "입력값 확인 필요" });
+    }
+
+    try {
+      const url = "https://api.odcloud.kr/api/nts-businessman/v1/validate?serviceKey="
+        + encodeURIComponent(NTS_KEY.value()) + "&returnType=JSON";
+      const r = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ businesses: [{ b_no, start_dt, p_nm }] }),
+      });
+      const j = await r.json();
+      const d = (j.data && j.data[0]) || {};
+      const valid = d.valid === "01";
+      const status = (d.status && d.status.b_stt) || "";
+      const closed = valid && /폐업|휴업/.test(status);
+
+      // 결과는 서버(관리자 권한)만 기록해요. 고객 화면에서는 이 기록을 위조할 수 없어요.
+      const ref = await admin.firestore().collection("bizVerifications").add({
+        b_no, valid, status, closed,
+        checkedAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+      return res.json({ valid: valid && !closed, status, closed, vid: ref.id });
+    } catch (e) {
+      console.error("NTS verify failed", e);
+      return res.status(502).json({ valid: false, error: "국세청 확인 일시 오류" });
+    }
+  }
+);
