@@ -95,11 +95,43 @@ exports.myAccount = onRequest(
             storeName: v.storeName || "",
             status: v.status || "",
             registeredAt: v.registeredAt || "",
+            regions: v.regions || [], jobTypes: v.jobTypes || [],
+            availableDays: v.availableDays || [], availableTimes: v.availableTimes || [],
+            careerMethod: v.careerMethod || "",
+            bizType: v.bizType || "", address: v.address || "", addressDetail: v.addressDetail || "",
+            bizVerified: !!(v.bizCheck && v.bizCheck.status === "nts_ok"),
           });
         });
       }
     }
     accounts.sort((a, b) => (a.status === "가입완료" ? -1 : 1) - (b.status === "가입완료" ? -1 : 1));
     return res.json({ accounts });
+  }
+);
+
+// 공개된 단기 알바 공고 목록 (누구나 조회). 공고는 관리자 권한으로만 등록돼요.
+exports.listJobs = onRequest(
+  { region: "asia-northeast3", maxInstances: 5, timeoutSeconds: 15 },
+  async (req, res) => {
+    const origin = req.get("origin") || "";
+    if (ALLOWED.includes(origin)) res.set("Access-Control-Allow-Origin", origin);
+    res.set("Vary", "Origin");
+    if (req.method === "OPTIONS") { res.set("Access-Control-Allow-Methods", "GET"); return res.status(204).send(""); }
+    try {
+      const snap = await admin.firestore().collection("jobs").where("status", "==", "open").limit(200).get();
+      const jobs = snap.docs.map((d) => {
+        const v = d.data();
+        return {
+          id: d.id, title: v.title || "", storeName: v.storeName || "", jobType: v.jobType || "",
+          wage: v.wage || 0, date: v.date || "", time: v.time || "", address: v.address || "",
+          lat: typeof v.lat === "number" ? v.lat : null, lng: typeof v.lng === "number" ? v.lng : null,
+        };
+      });
+      res.set("Cache-Control", "public, max-age=60");
+      return res.json({ jobs });
+    } catch (e) {
+      console.error("listJobs failed", e);
+      return res.status(500).json({ jobs: [] });
+    }
   }
 );

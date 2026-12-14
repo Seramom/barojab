@@ -679,7 +679,7 @@ body{word-break:keep-all;}
       <div class="step-inner">
         <div class="step-icon">📝</div>
         <div class="step-title">약관에<br/>동의해주세요</div>
-        <div class="step-desc">OJOb는 급여를 지급하거나 정산하지 않아요. 근로계약과 급여는 사장님과 직접 진행해요.</div>
+        <div class="step-desc">OJOb은 급여를 지급하거나 정산하지 않아요. 근로계약과 급여는 사장님과 직접 진행해요.</div>
         <div class="terms-list">
           <div class="term-item term-all" onclick="toggleAll(this)">
             <div class="term-check" id="check-all"></div>
@@ -712,7 +712,7 @@ body{word-break:keep-all;}
       <div class="step-inner">
         <div class="step-icon">📝</div>
         <div class="step-title">약관에<br/>동의해주세요</div>
-        <div class="step-desc">OJOb는 급여를 지급하거나 정산하지 않아요. 채용 조건과 고용은 알바와 직접 진행해요.</div>
+        <div class="step-desc">OJOb은 급여를 지급하거나 정산하지 않아요. 채용 조건과 고용은 알바와 직접 진행해요.</div>
         <div class="terms-list">
           <div class="term-item term-all" onclick="toggleAll(this)">
             <div class="term-check" id="check-all-e"></div>
@@ -753,7 +753,7 @@ body{word-break:keep-all;}
         <div class="complete-title" id="complete-title">가입 완료!</div>
         <div class="complete-desc" id="complete-desc">OJOb 회원이 되셨어요.<br/>지금 바로 시작해볼까요?</div>
         <div class="complete-card" id="complete-card"></div>
-        <a href="index.html" class="btn-primary-full" id="complete-btn">🚀 시작하기</a>
+        <a href="app.html" class="btn-primary-full" id="complete-btn">🚀 시작하기</a>
       </div>
     </div>
 
@@ -1182,7 +1182,7 @@ async function setupComplete() {
   document.getElementById('complete-desc').textContent = isWorker
     ? '내 조건에 맞는 일자리가 올라오면\n문자로 가장 먼저 알려드릴게요.'
     : '매장 정보가 등록됐어요.\n공고 등록과 알바 추천 소식을 문자로 가장 먼저 알려드릴게요.';
-  document.getElementById('complete-btn').textContent = '홈으로';
+  document.getElementById('complete-btn').textContent = '내 홈으로 가기';
 
   const card = document.getElementById('complete-card');
   card.innerHTML = isWorker ? `

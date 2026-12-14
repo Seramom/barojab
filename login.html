@@ -210,15 +210,8 @@ async function logout() { if (window.ojobSignOut) await window.ojobSignOut(); lo
   };
   window.ojobConfirmCode = async (code) => { if (!confirmation) throw new Error('no-code'); await confirmation.confirm(code); };
   window.ojobSignOut = () => signOut(auth);
-  onAuthStateChanged(auth, async u => {
-    if (!u) return;
-    showLoggedIn(u.phoneNumber);
-    try {
-      const t = await u.getIdToken();
-      const r = await fetch("https://asia-northeast3-ojob-75ce8.cloudfunctions.net/myAccount", { headers: { Authorization: "Bearer " + t } });
-      showAccounts(r.ok ? (await r.json()).accounts : null);
-    } catch (e) { showAccounts(null); }
-  });
+  onAuthStateChanged(auth, u => { if (u) location.replace('app.html'); });
+
 </script>
 </body>
 </html>
