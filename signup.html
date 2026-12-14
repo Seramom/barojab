@@ -899,6 +899,18 @@ function formatPhone(input) {
 // ── 간편 본인인증 (KG이니시스 통합인증 via PortOne V2) ──
 // storeId·channelKey를 넣으면 포트원 테스트 채널로 실제 인증창이 떠요.
 // 비워 두면 화면만 시험해 볼 수 있는 데모 동작을 해요.
+// 인증 창에 갔다 돌아올 때(모바일·카카오톡 인앱 등) 탭이 바뀌어도 이어지도록 localStorage에 하루 동안 보관
+const keep = {
+  set(k, v) { const x = JSON.stringify({ v, t: Date.now() }); try { localStorage.setItem(k, x); } catch (e) {} try { sessionStorage.setItem(k, x); } catch (e) {} },
+  get(k) {
+    for (const st of [sessionStorage, localStorage]) {
+      try { const o = JSON.parse(st.getItem(k) || 'null'); if (o && Date.now() - o.t < 864e5) return o.v; } catch (e) {}
+    }
+    return null;
+  },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} try { sessionStorage.removeItem(k); } catch (e) {} }
+};
+window.ojobKeep = keep;
 const PORTONE = {
   storeId: 'store-a66bf12c-7538-47e2-b06c-c6f80645e9b9',                 // 포트원 상점 ID
   channelKey: 'channel-key-4be5addb-6ab0-4fcb-b3e0-563d8e3bd0ed',        // KG이니시스 통합인증 '테스트' 채널 (공용 MID MIIiasTest)
@@ -929,7 +941,7 @@ async function startIdentityVerification() {
   try {
     if (PORTONE.storeId && PORTONE.channelKey) {
       await loadPortOne();
-      try { sessionStorage.setItem('ojob_idv', JSON.stringify({ type: userType, name, phone: document.getElementById('phone-input').value, idvId })); } catch (e) {}
+      keep.set('ojob_idv', { type: userType, name, phone: document.getElementById('phone-input').value, idvId });
       const res = await PortOne.requestIdentityVerification({
         storeId: PORTONE.storeId,
         identityVerificationId: idvId,
@@ -966,7 +978,7 @@ function markIdentityDone(name) {
   const back = q.get('identityVerificationId');
   if (!back) return;
   let saved = null;
-  try { saved = JSON.parse(sessionStorage.getItem('ojob_idv') || 'null'); } catch (e) {}
+  saved = keep.get('ojob_idv');
   history.replaceState(null, '', location.pathname + (saved?.type ? '?type=' + saved.type : ''));
   if (!saved || saved.idvId !== back) return;
   window.addEventListener('load', () => setTimeout(() => {
@@ -1018,7 +1030,7 @@ function switchMap(el, provider) {
 function searchAddr() {
   const q = document.getElementById('addr-input').value;
   if (!q) return;
-  document.getElementById('addr-text').textContent = q + ' (검색 결과)';
+  document.getElementById('addr-text').textContent = q.trim();
   document.getElementById('addr-result').classList.add('show');
 }
 
@@ -1243,7 +1255,7 @@ showStep(0);
   // 문서 ID 관리 (단계별 업데이트용)
   // 휴대폰 본인인증은 다른 페이지로 갔다 돌아오기 때문에, 작성 중인 가입 문서를 이 탭에 기억해 둬요
   let currentDocId = null;
-  try { const s = JSON.parse(sessionStorage.getItem('ojob_doc') || 'null'); if (s && s.id) { currentDocId = s.id; window._ojobType = s.type; } } catch (e) {}
+  { const s = window.ojobKeep && window.ojobKeep.get('ojob_doc'); if (s && s.id) { currentDocId = s.id; window._ojobType = s.type; } }
 
   window.updateFirebase = async function(stepData) {
     try {
@@ -1272,10 +1284,8 @@ showStep(0);
         currentDocId = docRef.id;
         if (status && status !== '가입중') await updateDoc(doc(db, col, currentDocId), { status, lastUpdated: serverTimestamp() });
       }
-      try {
-        if (status === '가입완료') sessionStorage.removeItem('ojob_doc');
-        else sessionStorage.setItem('ojob_doc', JSON.stringify({ id: currentDocId, type }));
-      } catch (e) {}
+      if (status === '가입완료') { window.ojobKeep.del('ojob_doc'); window.ojobKeep.del('ojob_idv'); }
+      else window.ojobKeep.set('ojob_doc', { id: currentDocId, type });
       return true;
     } catch (e) {
       console.error('❌ Firebase 오류:', e);
