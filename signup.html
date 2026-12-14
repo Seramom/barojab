@@ -328,10 +328,16 @@ body{word-break:keep-all;}
 .test-banner{background:#FFF7E6;border:1px solid #FFD591;color:#AD6800;border-radius:10px;padding:10px 14px;font-size:.75rem;line-height:1.5;margin-bottom:16px;}
 .test-banner.hide{display:none;}
 .idv-providers{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:4px 0 20px;}
+.idv-providers span i{font-style:normal;margin-right:4px;font-size:.8rem;}
 .idv-providers span{font-size:.72rem;font-weight:700;padding:5px 11px;border-radius:999px;background:var(--misty,#F4ECFF);color:var(--p,#7A3BFF);}
 .btn-idv{width:100%;padding:15px;border:none;border-radius:14px;background:var(--charcoal,#1E1B2E);color:#fff;font-weight:800;font-size:.95rem;cursor:pointer;font-family:inherit;}
 .btn-idv:disabled{opacity:.5;cursor:default;}
 .btn-idv.done{background:var(--g,#22C58B);}
+.code-row{display:flex;gap:8px;margin-top:12px;}
+.code-row .form-input{flex:1;letter-spacing:.3em;text-align:center;font-weight:700;}
+.btn-code{padding:0 18px;border:none;border-radius:14px;background:var(--p,#7A3BFF);color:#fff;font-weight:800;font-family:inherit;cursor:pointer;min-height:48px;}
+.btn-code:disabled{opacity:.5;cursor:default;}
+.career-opt.soon{opacity:.45;cursor:default;pointer-events:none;}
 .btn-next:disabled{opacity:.4;cursor:not-allowed;}
 </style>
 <!-- 포트원 SDK를 미리 불러와서, 버튼을 누르는 즉시 인증창이 열리게(팝업 차단 방지) -->
@@ -392,7 +398,7 @@ body{word-break:keep-all;}
         <div class="step-desc">평소 쓰는 인증서 앱으로 1분이면 끝나요.</div>
 
         <div class="idv-providers">
-          <span>네이버</span><span>PASS</span><span>토스</span><span>카카오</span><span>페이코</span>
+          <span><i>🟢</i>네이버</span><span><i>🔐</i>PASS</span><span><i>🔵</i>토스</span><span><i>💛</i>카카오</span><span><i>🔴</i>페이코</span>
         </div>
 
         <div class="form-group">
@@ -628,11 +634,6 @@ body{word-break:keep-all;}
         <div class="step-title">경력을 확인해요</div>
         <div class="step-desc">본인이 작성한 경력과 자료로 확인된 경력은 구분해 표시돼요. 건너뛸 수 있어요.</div>
         <div class="career-opts">
-          <div class="career-opt" onclick="selectCareer(this,'insurance')">
-            <div class="co-icon">🏛️</div>
-            <div class="co-text"><div class="co-title">4대보험 이력 불러오기</div><div class="co-sub">준비 중이에요</div></div>
-            <div class="co-arrow">›</div>
-          </div>
           <div class="career-opt" onclick="selectCareer(this,'resume')">
             <div class="co-icon">📄</div>
             <div class="co-text"><div class="co-title">경력 자료 제출</div><div class="co-sub">관리자 확인 후 '경력 자료 확인'으로 표시돼요</div></div>
@@ -1179,17 +1180,17 @@ async function setupComplete() {
   // 단계마다 같은 문서에 저장되므로 여기서 새 문서를 만들지 않아요 (중복 방지)
   document.getElementById('complete-title').textContent = isWorker ? '가입 완료! 🎉' : '매장 등록 완료! 🎉';
   document.getElementById('complete-desc').textContent = isWorker
-    ? '경력 확인과 일자리 매칭 기능은 준비 중이에요.\n출시되면 가장 먼저 알려드릴게요.'
-    : '공고 등록과 알바 매칭 기능은 준비 중이에요.\n출시되면 가장 먼저 알려드릴게요.';
+    ? '내 조건에 맞는 일자리가 올라오면\n문자로 가장 먼저 알려드릴게요.'
+    : '매장 정보가 등록됐어요.\n공고 등록과 알바 추천 소식을 문자로 가장 먼저 알려드릴게요.';
   document.getElementById('complete-btn').textContent = '홈으로';
 
   const card = document.getElementById('complete-card');
   card.innerHTML = isWorker ? `
     <div class="cc-row"><span class="cc-k">역할</span><span class="cc-v">👤 구직자 (알바생)</span></div>
-        <div class="cc-row"><span class="cc-k">경력 확인</span><span class="cc-v">준비 중</span></div>
+        <div class="cc-row"><span class="cc-k">본인인증</span><span class="cc-v">완료</span></div>
   ` : `
     <div class="cc-row"><span class="cc-k">역할</span><span class="cc-v">🏢 사업주</span></div>
-    <div class="cc-row"><span class="cc-k">공고 등록</span><span class="cc-v">준비 중</span></div>
+    <div class="cc-row"><span class="cc-k">사업자 확인</span><span class="cc-v">${bizCheck && bizCheck.status==='nts_ok' ? '국세청 확인 완료' : '관리자 확인 중'}</span></div>
   `;
 }
 
@@ -1225,6 +1226,7 @@ showStep(0);
 
   const app = initializeApp(firebaseConfig);
   const db = getFirestore(app);
+
 
   // 문서 ID 관리 (단계별 업데이트용)
   let currentDocId = null;

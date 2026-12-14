@@ -92,106 +92,109 @@ body{word-break:keep-all;}
       <span style="display:none">OJOb</span>
     </div>
     <div class="card-title">다시 만나요 👋</div>
-    <div class="card-sub">로그인하고 오늘의 일자리를 찾아보세요</div>
-    <div style="background:#FFF3DC;color:#8A4B00;border-radius:12px;padding:12px 14px;font-size:.82rem;font-weight:600;line-height:1.55;margin-bottom:18px;">로그인 기능은 준비 중이에요. 회원가입하신 분께는 출시되면 가장 먼저 알려드릴게요.</div>
+    <div class="card-sub" id="card-sub">가입한 휴대폰 번호로 로그인해요</div>
 
-    <div class="type-toggle">
-      <button class="type-btn on" onclick="setType(this,'worker')">👤 구직자</button>
-      <button class="type-btn" onclick="setType(this,'employer')">🏢 사업주</button>
+    <div id="login-form">
+      <div class="form-group">
+        <label class="form-label">휴대폰 번호</label>
+        <div class="form-input-group">
+          <input type="tel" class="form-input" id="phone" placeholder="010-0000-0000" oninput="formatPhone(this)" autocomplete="tel"/>
+          <button class="send-btn" id="send-btn" onclick="sendCode()">인증번호</button>
+        </div>
+      </div>
+      <div class="code-group" id="code-group">
+        <div class="form-input-group">
+          <input type="text" class="form-input" id="code" inputmode="numeric" placeholder="인증번호 6자리" maxlength="6" autocomplete="one-time-code"/>
+        </div>
+        <div class="form-hint" id="timer-label"></div>
+      </div>
+      <div class="form-hint" id="msg" style="min-height:18px"></div>
+      <button class="btn-main" id="login-btn" onclick="doLogin()" disabled>로그인</button>
     </div>
 
-    <div class="auth-opts">
-      <div class="auth-opt on" onclick="selectAuth(this)">
-        <div class="ao-icon">🔐</div>
-        <div><div class="ao-title">PASS 앱 인증</div><div class="ao-sub">가장 빠른 로그인</div></div>
-        <div class="ao-check">✓</div>
-      </div>
-      <div class="auth-opt" onclick="selectAuth(this)">
-        <div class="ao-icon">💬</div>
-        <div><div class="ao-title">SMS 인증번호</div><div class="ao-sub">문자로 로그인</div></div>
-        <div class="ao-check"></div>
-      </div>
-    </div>
-
-    <div class="form-group">
-      <label class="form-label">휴대폰 번호</label>
-      <div class="form-input-group">
-        <input type="tel" class="form-input" placeholder="010-0000-0000" oninput="formatPhone(this)"/>
-        <button class="send-btn" onclick="sendCode()">인증번호</button>
-      </div>
-    </div>
-    <div class="code-group" id="code-group">
-      <div class="form-input-group">
-        <input type="text" class="form-input" placeholder="인증번호 6자리" maxlength="6"/>
-        <button class="send-btn" onclick="doLogin()">확인</button>
-      </div>
-      <div class="form-hint" id="timer-label">남은 시간: 3:00</div>
-    </div>
-
-    <button class="btn-main" onclick="doLogin()">로그인</button>
-
-    <div class="divider">또는 소셜 로그인 (준비 중)</div>
-    <div class="social-btns">
-      <button class="social-btn" onclick="alertBox()"><span class="sb-icon">💛</span> 카카오로 계속하기</button>
-      <button class="social-btn" onclick="alertBox()"><span class="sb-icon">🟢</span> 네이버로 계속하기</button>
+    <div id="logged-in" style="display:none;text-align:center">
+      <div style="font-size:2rem;margin-bottom:8px">✅</div>
+      <div style="font-weight:800;margin-bottom:6px">로그인됐어요</div>
+      <div class="form-hint" id="me-phone" style="margin-bottom:18px"></div>
+      <a class="btn-main" href="index.html" style="display:block;text-decoration:none;text-align:center;line-height:1.2">홈으로</a>
+      <button class="send-btn" onclick="logout()" style="margin-top:12px;width:100%">로그아웃</button>
     </div>
 
     <div class="bottom-links">
+      <span style="color:var(--muted)">아직 회원이 아니신가요?</span>
       <a href="signup.html">회원가입</a>
-      <span class="sep">|</span>
-      <a href="#">아이디 찾기</a>
-      <span class="sep">|</span>
-      <a href="#">비밀번호 찾기</a>
     </div>
+    <div id="recaptcha-box"></div>
   </div>
 </main>
 
 <script>
-function setType(el, type) {
-  document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('on'));
-  el.classList.add('on');
-}
-function selectAuth(el) {
-  document.querySelectorAll('.auth-opt').forEach(a => {
-    a.classList.remove('on');
-    a.querySelector('.ao-check').textContent = '';
-  });
-  el.classList.add('on');
-  el.querySelector('.ao-check').textContent = '✓';
-}
 function formatPhone(input) {
   let v = input.value.replace(/\D/g,'');
   if (v.length > 3 && v.length <= 7) v = v.slice(0,3)+'-'+v.slice(3);
   else if (v.length > 7) v = v.slice(0,3)+'-'+v.slice(3,7)+'-'+v.slice(7,11);
   input.value = v;
 }
-let countdown = 180;
+const msg = (t, err) => { const m = document.getElementById('msg'); m.textContent = t || ''; m.style.color = err ? 'var(--a, #FF5C8A)' : 'var(--muted)'; };
 let timer;
-function sendCode() {
-  document.getElementById('code-group').style.display = 'block';
-  clearInterval(timer);
-  countdown = 180;
-  timer = setInterval(() => {
-    countdown--;
-    const m = Math.floor(countdown/60);
-    const s = countdown % 60;
-    document.getElementById('timer-label').textContent = `남은 시간: ${m}:${s.toString().padStart(2,'0')}`;
-    if (countdown <= 0) clearInterval(timer);
-  }, 1000);
-}
-function doLogin() {
-  alertBox();
-}
-function alertBox() {
-  let t = document.getElementById('login-toast');
-  if (!t) {
-    t = document.createElement('div'); t.id = 'login-toast';
-    t.style.cssText = 'position:fixed;bottom:32px;left:50%;transform:translateX(-50%);background:#1E1B2E;color:#fff;padding:12px 20px;border-radius:100px;font-size:.85rem;font-weight:600;z-index:999;white-space:nowrap;';
-    document.body.appendChild(t);
+async function sendCode() {
+  const raw = document.getElementById('phone').value.replace(/\D/g,'');
+  if (!/^01\d{8,9}$/.test(raw)) return msg('휴대폰 번호를 정확히 입력해 주세요.', true);
+  if (!window.ojobSendCode) return msg('잠시 후 다시 시도해 주세요.', true);
+  const btn = document.getElementById('send-btn'); btn.disabled = true; btn.textContent = '보내는 중…';
+  try {
+    await window.ojobSendCode('+82' + raw.slice(1));
+    document.getElementById('code-group').style.display = 'block';
+    document.getElementById('login-btn').disabled = false;
+    document.getElementById('code').focus();
+    msg('문자로 받은 6자리 숫자를 입력해 주세요.');
+    let left = 180; clearInterval(timer);
+    timer = setInterval(() => {
+      left--; const m = Math.floor(left/60), s = left % 60;
+      document.getElementById('timer-label').textContent = left > 0 ? `남은 시간 ${m}:${String(s).padStart(2,'0')}` : '시간이 지났어요. 인증번호를 다시 받아 주세요.';
+      if (left <= 0) clearInterval(timer);
+    }, 1000);
+  } catch (e) {
+    msg(/too-many/.test(e.code || '') ? '요청이 많아요. 잠시 후 다시 시도해 주세요.' : '인증번호를 보내지 못했어요. 번호를 확인해 주세요.', true);
   }
-  t.textContent = '로그인 기능은 준비 중이에요';
-  clearTimeout(t._h); t._h = setTimeout(() => t.remove(), 2500);
+  btn.disabled = false; btn.textContent = '재전송';
 }
+async function doLogin() {
+  const code = document.getElementById('code').value.replace(/\D/g,'');
+  if (code.length !== 6) return msg('인증번호 6자리를 입력해 주세요.', true);
+  const b = document.getElementById('login-btn'); b.disabled = true;
+  try { await window.ojobConfirmCode(code); clearInterval(timer); }
+  catch (e) { b.disabled = false; msg('인증번호가 맞지 않아요. 다시 확인해 주세요.', true); }
+}
+function showLoggedIn(phone) {
+  document.getElementById('login-form').style.display = 'none';
+  document.getElementById('logged-in').style.display = 'block';
+  document.getElementById('card-sub').textContent = '';
+  const p = (phone || '').replace('+82', '0');
+  document.getElementById('me-phone').textContent = p ? p.replace(/(\d{3})(\d{3,4})(\d{4})/, '$1-****-$3') : '';
+}
+async function logout() { if (window.ojobSignOut) await window.ojobSignOut(); location.reload(); }
+</script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getAuth, RecaptchaVerifier, signInWithPhoneNumber, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  const app = initializeApp({
+    apiKey: "AIzaSyCvoY7a5higrhCpDussWMHBqIbXvbHBwuQ",
+    authDomain: "ojob-75ce8.firebaseapp.com",
+    projectId: "ojob-75ce8",
+    storageBucket: "ojob-75ce8.firebasestorage.app",
+    messagingSenderId: "862980916981",
+    appId: "1:862980916981:web:6594716e3d7818911727bc"
+  });
+  const auth = getAuth(app); auth.languageCode = 'ko';
+  let verifier = null, confirmation = null;
+  window.ojobSendCode = async (e164) => {
+    if (!verifier) verifier = new RecaptchaVerifier(auth, 'recaptcha-box', { size: 'invisible' });
+    confirmation = await signInWithPhoneNumber(auth, e164, verifier);
+  };
+  window.ojobConfirmCode = async (code) => { if (!confirmation) throw new Error('no-code'); await confirmation.confirm(code); };
+  window.ojobSignOut = () => signOut(auth);
+  onAuthStateChanged(auth, u => { if (u) showLoggedIn(u.phoneNumber); });
 </script>
 </body>
 </html>
