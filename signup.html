@@ -805,7 +805,8 @@ async function nextStep() {
     if (window.updateFirebase && userType) {
       const stepData = collectStepData(currentStep);
       if (Object.keys(stepData).length > 0) {
-        await window.updateFirebase(stepData);
+        const ok = await window.updateFirebase(stepData);
+        if (!ok) { showSaveError(); return; }
       }
     }
 
@@ -813,6 +814,17 @@ async function nextStep() {
     showStep(currentStep);
     window.scrollTo(0,0);
   }
+}
+
+function showSaveError() {
+  let el = document.getElementById('save-error');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'save-error';
+    el.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2b2140;color:#fff;padding:12px 18px;border-radius:12px;font-size:.88rem;font-weight:700;z-index:9999;max-width:90%;text-align:center';
+    document.body.appendChild(el);
+  }
+  el.textContent = '저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
+  el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 4000);
 }
 
 // 현재 단계 데이터만 수집
@@ -887,6 +899,18 @@ function formatPhone(input) {
 // ── 간편 본인인증 (KG이니시스 통합인증 via PortOne V2) ──
 // storeId·channelKey를 넣으면 포트원 테스트 채널로 실제 인증창이 떠요.
 // 비워 두면 화면만 시험해 볼 수 있는 데모 동작을 해요.
+// 인증 창에 갔다 돌아올 때(모바일·카카오톡 인앱 등) 탭이 바뀌어도 이어지도록 localStorage에 하루 동안 보관
+const keep = {
+  set(k, v) { const x = JSON.stringify({ v, t: Date.now() }); try { localStorage.setItem(k, x); } catch (e) {} try { sessionStorage.setItem(k, x); } catch (e) {} },
+  get(k) {
+    for (const st of [sessionStorage, localStorage]) {
+      try { const o = JSON.parse(st.getItem(k) || 'null'); if (o && Date.now() - o.t < 864e5) return o.v; } catch (e) {}
+    }
+    return null;
+  },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} try { sessionStorage.removeItem(k); } catch (e) {} }
+};
+window.ojobKeep = keep;
 const PORTONE = {
   storeId: 'store-a66bf12c-7538-47e2-b06c-c6f80645e9b9',                 // 포트원 상점 ID
   channelKey: 'channel-key-4be5addb-6ab0-4fcb-b3e0-563d8e3bd0ed',        // KG이니시스 통합인증 '테스트' 채널 (공용 MID MIIiasTest)
@@ -917,7 +941,7 @@ async function startIdentityVerification() {
   try {
     if (PORTONE.storeId && PORTONE.channelKey) {
       await loadPortOne();
-      try { sessionStorage.setItem('ojob_idv', JSON.stringify({ type: userType, name, phone: document.getElementById('phone-input').value, idvId })); } catch (e) {}
+      keep.set('ojob_idv', { type: userType, name, phone: document.getElementById('phone-input').value, idvId });
       const res = await PortOne.requestIdentityVerification({
         storeId: PORTONE.storeId,
         identityVerificationId: idvId,
@@ -954,7 +978,7 @@ function markIdentityDone(name) {
   const back = q.get('identityVerificationId');
   if (!back) return;
   let saved = null;
-  try { saved = JSON.parse(sessionStorage.getItem('ojob_idv') || 'null'); } catch (e) {}
+  saved = keep.get('ojob_idv');
   history.replaceState(null, '', location.pathname + (saved?.type ? '?type=' + saved.type : ''));
   if (!saved || saved.idvId !== back) return;
   window.addEventListener('load', () => setTimeout(() => {
@@ -1006,7 +1030,7 @@ function switchMap(el, provider) {
 function searchAddr() {
   const q = document.getElementById('addr-input').value;
   if (!q) return;
-  document.getElementById('addr-text').textContent = q + ' (검색 결과)';
+  document.getElementById('addr-text').textContent = q.trim();
   document.getElementById('addr-result').classList.add('show');
 }
 
@@ -1229,38 +1253,46 @@ showStep(0);
 
 
   // 문서 ID 관리 (단계별 업데이트용)
+  // 휴대폰 본인인증은 다른 페이지로 갔다 돌아오기 때문에, 작성 중인 가입 문서를 이 탭에 기억해 둬요
   let currentDocId = null;
+  { const s = window.ojobKeep && window.ojobKeep.get('ojob_doc'); if (s && s.id) { currentDocId = s.id; window._ojobType = s.type; } }
 
   window.updateFirebase = async function(stepData) {
     try {
-      const col = (stepData.type || window._ojobType || 'workers') === 'worker' ? 'workers' : 'employers';
-      if (stepData.type && window._ojobType && stepData.type !== window._ojobType) currentDocId = null;
+      if (stepData.type && window._ojobType && stepData.type !== window._ojobType) { currentDocId = null; }
       if (stepData.type) window._ojobType = stepData.type;
+      const type = window._ojobType || (typeof userType !== 'undefined' ? userType : null) || 'worker';
+      window._ojobType = type;
+      const col = type === 'worker' ? 'workers' : 'employers';
+      const { doc, updateDoc } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
+      const { status, ...rest0 } = stepData;
+      // 휴대폰 번호는 로그인할 때 계정을 찾는 열쇠라서, 인증 이후엔 매번 같이 저장해요
+      const ph = document.getElementById('phone-input')?.value || '';
+      const rest = (ph && currentStep >= 1) ? { phone: ph, ...rest0 } : rest0;
 
-      if (!currentDocId) {
-        // 첫 저장 - 새 문서 생성
-        const docRef = await addDoc(collection(db, col), {
-          ...stepData,
-          createdAt: serverTimestamp(),
-          lastUpdated: serverTimestamp()
-        });
-        currentDocId = docRef.id;
-        console.log('✅ 신규 문서 생성:', currentDocId);
-      } else {
-        // 이후 단계 - 기존 문서 업데이트
-        const { doc, updateDoc } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
-        await updateDoc(doc(db, col, currentDocId), {
-          ...stepData,
-          lastUpdated: serverTimestamp()
-        });
-        console.log('✅ 문서 업데이트:', currentDocId);
+      if (currentDocId) {
+        try {
+          await updateDoc(doc(db, col, currentDocId), { ...rest, ...(status ? { status } : {}), lastUpdated: serverTimestamp() });
+        } catch (e) {
+          console.warn('기존 문서 이어쓰기 실패, 새로 저장해요', e);
+          currentDocId = null;
+        }
       }
+      if (!currentDocId) {
+        // 새 문서는 항상 '가입중'으로 만들고, 완료 상태는 바로 이어서 반영해요
+        const docRef = await addDoc(collection(db, col), { ...rest, type, status: '가입중', createdAt: serverTimestamp(), lastUpdated: serverTimestamp() });
+        currentDocId = docRef.id;
+        if (status && status !== '가입중') await updateDoc(doc(db, col, currentDocId), { status, lastUpdated: serverTimestamp() });
+      }
+      if (status === '가입완료') { window.ojobKeep.del('ojob_doc'); window.ojobKeep.del('ojob_idv'); }
+      else window.ojobKeep.set('ojob_doc', { id: currentDocId, type });
       return true;
     } catch (e) {
       console.error('❌ Firebase 오류:', e);
       return false;
     }
   };
+
 
   window.saveToFirebase = async function(userData) {
     try {
