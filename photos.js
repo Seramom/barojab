@@ -26,8 +26,17 @@
     if (img.close) img.close();
     return c.toDataURL('image/jpeg', quality);
   }
+  // 저장 한도 안에 들어올 때까지 크기·화질을 단계적으로 낮춰요 (매장 사진 5장 + 정보가 한 문서 1MB 안에 들어가도록)
+  async function fit(file, sizes, square, limit) {
+    let out = '';
+    for (const side of sizes) for (const q of [0.75, 0.62, 0.5]) {
+      out = await shrink(file, side, q, square);
+      if (out.length <= limit) return out;
+    }
+    return out;
+  }
   window.OJobPhoto = {
-    profile: (file) => shrink(file, 400, 0.82, true),
-    store: (file) => shrink(file, 960, 0.72, false),
+    profile: (file) => fit(file, [400, 320, 240], true, 120000),
+    store: (file) => fit(file, [960, 800, 640, 480], false, 150000),
   };
 })();
