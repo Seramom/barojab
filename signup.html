@@ -437,7 +437,16 @@ body{word-break:keep-all;}
 
         <div class="form-group">
           <label class="form-label">이름 또는 표시명<span class="req">*</span></label>
-          <input type="text" class="form-input" placeholder="실명 입력"/>
+          <input type="text" class="form-input" placeholder="실명 입력" maxlength="20"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">생년월일<span class="req">*</span></label>
+          <div style="display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px">
+            <select class="form-input" id="birth-y"><option value="">연도</option></select>
+            <select class="form-input" id="birth-m"><option value="">월</option></select>
+            <select class="form-input" id="birth-d"><option value="">일</option></select>
+          </div>
+          <div class="form-hint" id="birth-hint">만 15세 이상부터 가입할 수 있어요.</div>
         </div>
       </div>
       <div class="btn-wrap">
@@ -493,14 +502,14 @@ body{word-break:keep-all;}
         <div class="form-group">
           <label class="form-label">희망 지역<span class="req">*</span></label>
           <div class="form-input-group">
-            <input type="text" class="form-input" placeholder="예: 강남구, 마포구" id="region-input"/>
+            <input type="text" class="form-input" placeholder="예: 마포구, 강남구" id="region-input" maxlength="20" onkeydown="if(event.key==='Enter'){event.preventDefault();addRegion()}"/>
             <button class="send-btn" onclick="addRegion()">추가</button>
           </div>
           <div class="tag-wrap" id="region-tags" style="margin-top:8px;"></div>
         </div>
         <div class="form-group">
           <label class="form-label">희망 직종<span class="req">*</span></label>
-          <div class="tag-wrap">
+          <div class="tag-wrap" id="job-wrap">
             <div class="tag-chip" onclick="toggleTag(this)">🍽️ 홀서빙</div>
             <div class="tag-chip" onclick="toggleTag(this)">🍳 주방보조</div>
             <div class="tag-chip" onclick="toggleTag(this)">☕ 카페</div>
@@ -528,7 +537,7 @@ body{word-break:keep-all;}
         <div class="step-desc">알바에게 표시될 매장 정보예요.</div>
         <div class="form-group">
           <label class="form-label">매장명<span class="req">*</span></label>
-          <input type="text" class="form-input" placeholder="예: 강남 이탈리안 레스토랑"/>
+          <input type="text" class="form-input" placeholder="예: 강남 이탈리안 레스토랑" maxlength="40"/>
         </div>
         <div class="form-group">
           <label class="form-label">업종<span class="req">*</span></label>
@@ -544,10 +553,10 @@ body{word-break:keep-all;}
         <div class="form-group">
           <label class="form-label">평균 상시 직원 수</label>
           <div class="tag-wrap">
-            <div class="tag-chip" onclick="toggleSingle(this,'.emp-chip')">1~2명</div>
-            <div class="tag-chip" onclick="toggleSingle(this,'.emp-chip')">3~5명</div>
-            <div class="tag-chip" onclick="toggleSingle(this,'.emp-chip')">6~10명</div>
-            <div class="tag-chip" onclick="toggleSingle(this,'.emp-chip')">11명 이상</div>
+            <div class="tag-chip emp-chip" onclick="toggleSingle(this,'.emp-chip')">1~2명</div>
+            <div class="tag-chip emp-chip" onclick="toggleSingle(this,'.emp-chip')">3~5명</div>
+            <div class="tag-chip emp-chip" onclick="toggleSingle(this,'.emp-chip')">6~10명</div>
+            <div class="tag-chip emp-chip" onclick="toggleSingle(this,'.emp-chip')">11명 이상</div>
           </div>
         </div>
       </div>
@@ -564,7 +573,7 @@ body{word-break:keep-all;}
         <div class="step-title">언제 일할 수 있어요?</div>
         <div class="step-desc">근무 가능한 시간대를 선택해주세요. 복수 선택 가능해요.</div>
         <div class="form-group">
-          <label class="form-label">요일</label>
+          <label class="form-label">요일<span class="req">*</span></label>
           <div class="tag-wrap">
             <div class="tag-chip" onclick="toggleTag(this)">월</div>
             <div class="tag-chip" onclick="toggleTag(this)">화</div>
@@ -576,7 +585,7 @@ body{word-break:keep-all;}
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">시간대</label>
+          <label class="form-label">시간대<span class="req">*</span></label>
           <div class="time-grid">
             <div class="time-chip" onclick="toggleTime(this)"><div class="tc-t">오전</div><div class="tc-s">06:00~12:00</div></div>
             <div class="time-chip" onclick="toggleTime(this)"><div class="tc-t">오후</div><div class="tc-s">12:00~18:00</div></div>
@@ -599,16 +608,12 @@ body{word-break:keep-all;}
         <div class="step-icon">🗺️</div>
         <div class="step-title">매장 주소를<br/>알려주세요</div>
         <div class="step-desc">알바가 찾아올 수 있도록 정확한 주소가 필요해요.</div>
-        <div class="map-tabs">
-          <button class="map-tab on" onclick="switchMap(this,'kakao')">카카오맵</button>
-          <button class="map-tab" onclick="switchMap(this,'naver')">네이버지도</button>
-          <button class="map-tab" onclick="switchMap(this,'google')">구글맵</button>
-        </div>
         <div class="form-group">
           <label class="form-label">주소 검색<span class="req">*</span></label>
-          <div class="form-input-group">
-            <input type="text" class="form-input" id="addr-input" placeholder="도로명 또는 건물명으로 검색"/>
-            <button class="send-btn" onclick="searchAddr()">검색</button>
+          <button type="button" class="form-input" id="addr-btn" onclick="openPostcode()" style="text-align:left;cursor:pointer;color:var(--muted)">🔍 도로명·건물명·지번으로 주소 찾기</button>
+          <div id="postcode-wrap" style="display:none;position:relative;margin-top:8px;border:1.5px solid var(--border);border-radius:12px;overflow:hidden;height:440px">
+            <button type="button" onclick="closePostcode()" style="position:absolute;top:6px;right:6px;z-index:2;border:0;background:#fff;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.15)">닫기</button>
+            <div id="postcode-box" style="width:100%;height:100%"></div>
           </div>
           <div class="addr-result" id="addr-result">
             📍 <strong id="addr-text"></strong>
@@ -616,11 +621,11 @@ body{word-break:keep-all;}
         </div>
         <div class="form-group">
           <label class="form-label">상세 주소</label>
-          <input type="text" class="form-input" placeholder="예: 2층, B동 101호"/>
+          <input type="text" class="form-input" placeholder="예: 2층, B동 101호" maxlength="40"/>
         </div>
         <div class="form-group">
           <label class="form-label">찾아오는 방법 (선택)</label>
-          <input type="text" class="form-input" placeholder="예: 강남역 3번 출구에서 도보 5분"/>
+          <input type="text" class="form-input" placeholder="예: 강남역 3번 출구에서 도보 5분" maxlength="60"/>
         </div>
       </div>
       <div class="btn-wrap">
@@ -679,17 +684,17 @@ body{word-break:keep-all;}
           <div class="term-item" onclick="toggleTerm(this,'t1')">
             <div class="term-check" id="t1"></div>
             <div class="term-text">[필수] 서비스 이용약관</div>
-            <a href="#" class="term-link" onclick="return false;">보기</a>
+            <a href="terms.html" target="_blank" rel="noopener" class="term-link" onclick="event.stopPropagation()">보기</a>
           </div>
           <div class="term-item" onclick="toggleTerm(this,'t2')">
             <div class="term-check" id="t2"></div>
             <div class="term-text">[필수] 개인정보 처리방침</div>
-            <a href="#" class="term-link" onclick="return false;">보기</a>
+            <a href="privacy.html" target="_blank" rel="noopener" class="term-link" onclick="event.stopPropagation()">보기</a>
           </div>
           <div class="term-item" onclick="toggleTerm(this,'t4')">
             <div class="term-check" id="t4"></div>
             <div class="term-text">[선택] 마케팅 정보 수신 동의</div>
-            <a href="#" class="term-link" onclick="return false;">보기</a>
+            <a href="terms.html#marketing" target="_blank" rel="noopener" class="term-link" onclick="event.stopPropagation()">보기</a>
           </div>
         </div>
       </div>
@@ -712,22 +717,22 @@ body{word-break:keep-all;}
           <div class="term-item" onclick="toggleTerm(this,'e1')">
             <div class="term-check" id="e1"></div>
             <div class="term-text">[필수] 서비스 이용약관</div>
-            <a href="#" class="term-link" onclick="return false;">보기</a>
+            <a href="terms.html" target="_blank" rel="noopener" class="term-link" onclick="event.stopPropagation()">보기</a>
           </div>
           <div class="term-item" onclick="toggleTerm(this,'e2')">
             <div class="term-check" id="e2"></div>
             <div class="term-text">[필수] 개인정보 처리방침</div>
-            <a href="#" class="term-link" onclick="return false;">보기</a>
+            <a href="privacy.html" target="_blank" rel="noopener" class="term-link" onclick="event.stopPropagation()">보기</a>
           </div>
           <div class="term-item" onclick="toggleTerm(this,'e3')">
             <div class="term-check" id="e3"></div>
             <div class="term-text">[필수] 사업자 서비스 약관</div>
-            <a href="#" class="term-link" onclick="return false;">보기</a>
+            <a href="terms.html#business" target="_blank" rel="noopener" class="term-link" onclick="event.stopPropagation()">보기</a>
           </div>
           <div class="term-item" onclick="toggleTerm(this,'e4')">
             <div class="term-check" id="e4"></div>
             <div class="term-text">[선택] 마케팅 정보 수신 동의</div>
-            <a href="#" class="term-link" onclick="return false;">보기</a>
+            <a href="terms.html#marketing" target="_blank" rel="noopener" class="term-link" onclick="event.stopPropagation()">보기</a>
           </div>
         </div>
       </div>
@@ -793,6 +798,13 @@ async function nextStep() {
   if (currentStep < steps.length - 1) {
 
     // 단계별 데이터 수집 후 Firebase 업데이트
+    if (window._photoBusy > 0) {
+      showMsg('사진을 처리하고 있어요. 잠시만 기다려 주세요.');
+      while (window._photoBusy > 0) await new Promise(r => setTimeout(r, 200));
+    }
+    const err = stepError(String(getSteps()[currentStep]));
+    if (err) { showMsg(err); return; }
+    if (currentStep === 1 && await alreadyJoined()) return;
     if (getSteps()[currentStep] === '5-worker' && !window._skipCareer) {
       const v = careerForm.value();
       if (!v) return;
@@ -811,6 +823,66 @@ async function nextStep() {
     showStep(currentStep);
     window.scrollTo(0,0);
   }
+}
+
+// ── 단계별 필수 입력 확인 ──
+function showMsg(text) {
+  let el = document.getElementById('save-error');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'save-error'; el.setAttribute('role', 'alert');
+    el.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2b2140;color:#fff;padding:12px 18px;border-radius:12px;font-size:.88rem;font-weight:700;z-index:9999;max-width:90%;text-align:center;line-height:1.5';
+    document.body.appendChild(el);
+  }
+  el.textContent = text; el.style.display = 'block'; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = 'none', 3500);
+}
+function ageOn(y, m, d) {
+  const t = new Date(Date.now() + 9 * 3600e3);
+  let a = t.getUTCFullYear() - y;
+  if (t.getUTCMonth() + 1 < m || (t.getUTCMonth() + 1 === m && t.getUTCDate() < d)) a--;
+  return a;
+}
+function birthValue() {
+  const y = +document.getElementById('birth-y').value, m = +document.getElementById('birth-m').value, d = +document.getElementById('birth-d').value;
+  return y && m && d ? { y, m, d, str: `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` } : null;
+}
+function stepError(key) {
+  const q = (sel) => document.querySelector(sel);
+  if (key === '2-worker') {
+    if (!q('#step-2-worker input[placeholder="실명 입력"]').value.trim()) return '이름을 입력해 주세요.';
+    const b = birthValue(); if (!b) return '생년월일을 모두 골라 주세요.';
+    if (ageOn(b.y, b.m, b.d) < 15) return '만 15세 미만은 근로기준법상 일할 수 없어 가입할 수 없어요.';
+  }
+  if (key === '3-worker') {
+    if (document.getElementById('region-input').value.trim()) addRegion();
+    if (!document.querySelectorAll('#region-tags .tag-chip').length) return '희망 지역을 하나 이상 입력하고 추가를 눌러 주세요.';
+    if (!document.querySelectorAll('#job-wrap .tag-chip.on').length) return '희망 직종을 하나 이상 골라 주세요.';
+  }
+  if (key === '4-worker') {
+    if (!document.querySelectorAll('#step-4-worker .tag-wrap .tag-chip.on').length) return '일할 수 있는 요일을 하나 이상 골라 주세요.';
+    if (!document.querySelectorAll('#step-4-worker .time-chip.on').length) return '일할 수 있는 시간대를 하나 이상 골라 주세요.';
+  }
+  if (key === '3-employer') {
+    if (!q('#step-3-employer input[placeholder="예: 강남 이탈리안 레스토랑"]').value.trim()) return '매장명을 입력해 주세요.';
+    if (!q('.biz-chip.on')) return '업종을 골라 주세요.';
+  }
+  if (key === '4-employer' && !window._addr) return '주소 찾기로 매장 주소를 선택해 주세요.';
+  if (key === '6-worker' && !(['t1', 't2'].every((id) => document.getElementById(id).classList.contains('checked')))) return '필수 약관(이용약관·개인정보 처리방침)에 동의해 주세요.';
+  if (key === '6-employer' && !(['e1', 'e2', 'e3'].every((id) => document.getElementById(id).classList.contains('checked')))) return '필수 약관 3개에 모두 동의해 주세요.';
+  return '';
+}
+
+// 같은 번호로 이미 가입했으면 새로 만들지 않고 로그인으로 안내해요
+async function alreadyJoined() {
+  try {
+    const r = await fetch('https://asia-northeast3-ojob-75ce8.cloudfunctions.net/phoneStatus', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone: document.getElementById('phone-input').value, type: userType }) });
+    if (!r.ok) return false;
+    if (!(await r.json()).exists) return false;
+  } catch (e) { return false; }
+  const st = document.getElementById('idv-status');
+  st.style.color = 'var(--a)';
+  st.innerHTML = `이 번호는 이미 ${userType === 'employer' ? '사장님' : '알바'}으로 가입돼 있어요. <a href="login.html" style="color:var(--p);font-weight:800;text-decoration:underline">로그인하기 →</a>`;
+  return true;
 }
 
 function showSaveError() {
@@ -837,7 +909,8 @@ function collectStepData(step) {
     data.name = document.getElementById('idv-name')?.value.trim() || '';
     data.identity = identity;
   } else if (step === 2 && isWorker) {
-    data.name = document.querySelector('#step-2-worker input[placeholder="실명 입력"]')?.value || '';
+    data.name = document.querySelector('#step-2-worker input[placeholder="실명 입력"]')?.value.trim() || '';
+    data.birthDate = birthValue()?.str || '';
     if (window._photo) data.photo = window._photo;
   } else if (step === 2 && !isWorker) {
     data.bizNumber = document.getElementById('biz-num')?.value || '';
@@ -846,17 +919,20 @@ function collectStepData(step) {
     data.bizCheck = bizCheck;
     data.managerRole = document.querySelector('#step-2-employer .tag-chip.on')?.textContent?.trim() || '';
   } else if (step === 3 && isWorker) {
-    data.regions = [...document.querySelectorAll('#region-tags .tag-chip')].map(t => t.textContent.replace('×','').trim());
-    data.jobTypes = [...document.querySelectorAll('#step-3-worker .tag-wrap .tag-chip.on')].map(t => t.textContent.trim());
+    data.regions = [...document.querySelectorAll('#region-tags .tag-chip')].map(t => t.dataset.v || t.textContent.replace('×','').trim());
+    data.jobTypes = [...document.querySelectorAll('#job-wrap .tag-chip.on')].map(t => t.textContent.trim());
   } else if (step === 3 && !isWorker) {
     data.storeName = document.querySelector('#step-3-employer input[placeholder="예: 강남 이탈리안 레스토랑"]')?.value || '';
     data.bizType = document.querySelector('.biz-chip.on .bc-text')?.textContent?.trim() || '';
-    data.employeeCount = document.querySelector('#step-3-employer .tag-wrap .tag-chip.on')?.textContent?.trim() || '';
+    data.employeeCount = document.querySelector('.emp-chip.on')?.textContent?.trim() || '';
   } else if (step === 4 && isWorker) {
     data.availableDays = [...document.querySelectorAll('#step-4-worker .tag-wrap .tag-chip.on')].map(t => t.textContent.trim());
     data.availableTimes = [...document.querySelectorAll('.time-chip.on')].map(t => t.querySelector('.tc-t')?.textContent.trim());
   } else if (step === 4 && !isWorker) {
-    data.address = document.getElementById('addr-text')?.textContent || '';
+    data.address = window._addr?.address || '';
+    data.zonecode = window._addr?.zonecode || '';
+    data.sido = window._addr?.sido || '';
+    data.sigungu = window._addr?.sigungu || '';
     data.addressDetail = document.querySelector('#step-4-employer input[placeholder="예: 2층, B동 101호"]')?.value || '';
     data.addressGuide = document.querySelector('#step-4-employer input[placeholder="예: 강남역 3번 출구에서 도보 5분"]')?.value || '';
   } else if (step === 5 && !isWorker) {
@@ -1012,28 +1088,63 @@ function toggleSingle(el, selector) {
 // ── REGION TAGS ──
 function addRegion() {
   const input = document.getElementById('region-input');
-  const val = input.value.trim();
+  const val = input.value.trim().slice(0, 20);
   if (!val) return;
   const wrap = document.getElementById('region-tags');
+  if ([...wrap.querySelectorAll('.tag-chip')].some(c => c.dataset.v === val)) { input.value = ''; return; }
+  if (wrap.children.length >= 5) { showMsg('희망 지역은 5곳까지 넣을 수 있어요.'); return; }
   const chip = document.createElement('div');
-  chip.className = 'tag-chip on';
+  chip.className = 'tag-chip on'; chip.dataset.v = val;
   chip.style.cssText = 'display:flex;align-items:center;gap:6px;';
-  chip.innerHTML = val + ' <span onclick="this.parentElement.remove()" style="cursor:pointer;font-size:.8rem;opacity:.7;">×</span>';
+  chip.append(val + ' ');
+  const x = document.createElement('span'); x.textContent = '×'; x.style.cssText = 'cursor:pointer;font-size:.9rem;opacity:.7;padding:0 2px';
+  x.onclick = () => chip.remove(); chip.appendChild(x);
   wrap.appendChild(chip);
   input.value = '';
 }
 
 // ── MAP ──
-function switchMap(el, provider) {
-  document.querySelectorAll('.map-tab').forEach(t => t.classList.remove('on'));
-  el.classList.add('on');
+// 주소 찾기: 카카오(다음) 우편번호 서비스를 화면 안에 띄워요 — 팝업을 쓰지 않아 휴대폰·카카오톡 인앱에서도 똑같이 동작해요
+function loadPostcode() {
+  return window.daum && daum.Postcode ? Promise.resolve() : new Promise((ok, fail) => {
+    const sc = document.createElement('script'); sc.src = 'https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js';
+    sc.onload = ok; sc.onerror = () => fail(new Error('주소 검색을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.')); document.head.appendChild(sc);
+  });
 }
-function searchAddr() {
-  const q = document.getElementById('addr-input').value;
-  if (!q) return;
-  document.getElementById('addr-text').textContent = q.trim();
-  document.getElementById('addr-result').classList.add('show');
+async function openPostcode() {
+  try { await loadPostcode(); } catch (e) { showMsg(e.message); return; }
+  const wrap = document.getElementById('postcode-wrap'); wrap.style.display = 'block';
+  new daum.Postcode({
+    oncomplete(d) {
+      const road = d.roadAddress || d.jibunAddress || d.address;
+      const extra = [d.bname, d.buildingName].filter(Boolean).join(', ');
+      window._addr = { address: road + (extra ? ` (${extra})` : ''), zonecode: d.zonecode, sido: d.sido, sigungu: d.sigungu, bname: d.bname, jibun: d.jibunAddress || d.autoJibunAddress || '' };
+      document.getElementById('addr-text').textContent = window._addr.address;
+      document.getElementById('addr-result').classList.add('show');
+      const btn = document.getElementById('addr-btn'); btn.textContent = '🔍 주소 다시 찾기';
+      closePostcode();
+      document.querySelector('#step-4-employer input[placeholder="예: 2층, B동 101호"]').focus();
+    },
+    width: '100%', height: '100%'
+  }).embed(document.getElementById('postcode-box'));
 }
+function closePostcode() { document.getElementById('postcode-wrap').style.display = 'none'; document.getElementById('postcode-box').innerHTML = ''; }
+(function initBirth() {
+  const y = document.getElementById('birth-y'), m = document.getElementById('birth-m'), d = document.getElementById('birth-d');
+  const now = new Date().getFullYear();
+  for (let i = now - 14; i >= now - 80; i--) y.add(new Option(i + '년', i));
+  for (let i = 1; i <= 12; i++) m.add(new Option(i + '월', i));
+  for (let i = 1; i <= 31; i++) d.add(new Option(i + '일', i));
+  const hint = () => {
+    const b = birthValue(), h = document.getElementById('birth-hint');
+    if (!b) { h.textContent = '만 15세 이상부터 가입할 수 있어요.'; h.style.color = ''; return; }
+    const a = ageOn(b.y, b.m, b.d);
+    if (a < 15) { h.textContent = '만 15세 미만은 근로기준법상 일할 수 없어 가입할 수 없어요.'; h.style.color = 'var(--a)'; }
+    else if (a < 18) { h.textContent = `만 ${a}세 · 만 18세 미만은 일할 때 친권자 동의서와 가족관계증명서가 필요하고, 밤 10시~오전 6시 근무는 제한돼요.`; h.style.color = '#B26A00'; }
+    else { h.textContent = `만 ${a}세`; h.style.color = ''; }
+  };
+  [y, m, d].forEach(el => el.addEventListener('change', hint));
+})();
 
 // ── BIZ VERIFY ──
 function formatBizNum(input) {
@@ -1092,14 +1203,17 @@ function selectCareer(el, type) {
 }
 
 // ── PHOTO ──
+window._photoBusy = 0;
 async function previewPhoto(input) {
   const f = input.files && input.files[0]; if (!f) return;
   const pu = document.querySelector('.photo-upload');
+  window._photoBusy++; pu.style.opacity = '.5';
   try {
     window._photo = await OJobPhoto.profile(f);
     pu.style.backgroundImage = `url(${window._photo})`; pu.style.backgroundSize = 'cover'; pu.style.backgroundPosition = 'center';
     pu.innerHTML = '';
-  } catch (e) { alert(e.message); }
+  } catch (e) { showMsg(e.message); }
+  window._photoBusy--; pu.style.opacity = '';
   input.value = '';
 }
 window._storePhotos = [];
@@ -1108,12 +1222,16 @@ function drawStorePhotos() {
     `<div style="position:relative;width:88px;height:88px;border-radius:12px;overflow:hidden;background:#eee"><img src="${p}" style="width:100%;height:100%;object-fit:cover"/><button type="button" onclick="window._storePhotos.splice(${i},1);drawStorePhotos()" style="position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:14px;line-height:24px;cursor:pointer">×</button></div>`).join('');
 }
 async function addStorePhotos(input) {
-  const files = [...(input.files || [])];
+  const files = [...(input.files || [])]; input.value = '';
+  window._photoBusy++;
+  const pv = document.getElementById('photo-preview');
   for (const f of files) {
-    if (window._storePhotos.length >= 5) { alert('매장 사진은 5장까지 올릴 수 있어요.'); break; }
-    try { window._storePhotos.push(await OJobPhoto.store(f)); } catch (e) { alert(e.message); }
+    if (window._storePhotos.length >= 5) { showMsg('매장 사진은 5장까지 올릴 수 있어요.'); break; }
+    pv.insertAdjacentHTML('beforeend', '<div style="width:88px;height:88px;border-radius:12px;background:#F4ECFF;display:grid;place-items:center;font-size:.75rem;color:#7A3BFF;font-weight:700">처리 중…</div>');
+    try { window._storePhotos.push(await OJobPhoto.store(f)); } catch (e) { showMsg(e.message); }
+    drawStorePhotos();
   }
-  input.value = ''; drawStorePhotos();
+  window._photoBusy--; drawStorePhotos();
 }
 
 // ── TERMS ──
@@ -1143,9 +1261,9 @@ function collectWorkerData() {
   // 이름
   const nameInput = document.querySelector('#step-2-worker input[placeholder="실명 입력"]');
   // 지역
-  const regionTags = [...document.querySelectorAll('#region-tags .tag-chip')].map(t => t.textContent.replace('×','').trim());
+  const regionTags = [...document.querySelectorAll('#region-tags .tag-chip')].map(t => t.dataset.v || t.textContent.replace('×','').trim());
   // 희망직종
-  const jobTypes = [...document.querySelectorAll('#step-3-worker .tag-wrap .tag-chip.on')].map(t => t.textContent.trim());
+  const jobTypes = [...document.querySelectorAll('#job-wrap .tag-chip.on')].map(t => t.textContent.trim());
   // 요일
   const days = [...document.querySelectorAll('#step-4-worker .tag-wrap .tag-chip.on')].map(t => t.textContent.trim());
   // 시간대
@@ -1181,9 +1299,9 @@ function collectEmployerData() {
   // 업종
   const bizTypeEl = document.querySelector('.biz-chip.on .bc-text');
   // 직원수
-  const empEl = document.querySelector('#step-3-employer .tag-wrap .tag-chip.on');
+  const empEl = document.querySelector('.emp-chip.on');
   // 주소
-  const addrText = document.getElementById('addr-text')?.textContent || '';
+  const addrText = window._addr?.address || '';
   const addrDetail = document.querySelector('#step-4-employer input[placeholder="예: 2층, B동 101호"]');
   const addrGuide = document.querySelector('#step-4-employer input[placeholder="예: 강남역 3번 출구에서 도보 5분"]');
 
@@ -1218,8 +1336,8 @@ async function setupComplete() {
   // 단계마다 같은 문서에 저장되므로 여기서 새 문서를 만들지 않아요 (중복 방지)
   document.getElementById('complete-title').textContent = isWorker ? '가입 완료! 🎉' : '매장 등록 완료! 🎉';
   document.getElementById('complete-desc').textContent = isWorker
-    ? '내 조건에 맞는 일자리가 올라오면\n문자로 가장 먼저 알려드릴게요.'
-    : '매장 정보가 등록됐어요.\n공고 등록과 알바 추천 소식을 문자로 가장 먼저 알려드릴게요.';
+    ? '이제 내 근처 단기 알바를 보고 바로 지원할 수 있어요.\n로그인은 가입한 휴대폰 번호로 해요.'
+    : '매장 정보가 등록됐어요.\n이제 공고를 올리고 지원자를 확인할 수 있어요.';
   document.getElementById('complete-btn').textContent = '내 홈으로 가기';
 
   const card = document.getElementById('complete-card');
