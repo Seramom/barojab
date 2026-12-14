@@ -8,6 +8,44 @@ admin.initializeApp();
 const NTS_KEY = defineSecret("NTS_KEY");
 const ALLOWED = ["https://ojob.co.kr", "https://www.ojob.co.kr"];
 
+
+// 휴대폰 번호(+82...)로 가입 문서 찾기
+async function findAccountsByPhone(e164) {
+  const local = (e164 || "").startsWith("+82") ? "0" + e164.slice(3) : "";
+  if (!/^01\d{8,9}$/.test(local)) return [];
+  const dashed = local.length === 11
+    ? `${local.slice(0, 3)}-${local.slice(3, 7)}-${local.slice(7)}`
+    : `${local.slice(0, 3)}-${local.slice(3, 6)}-${local.slice(6)}`;
+  const db = admin.firestore();
+  const out = [];
+  for (const col of ["workers", "employers"]) {
+    for (const p of [dashed, local]) {
+      const snap = await db.collection(col).where("phone", "==", p).limit(5).get();
+      snap.forEach((d) => { if (!out.some((a) => a.id === d.id)) out.push({ id: d.id, col, data: d.data() }); });
+    }
+  }
+  return out;
+}
+function cors(req, res, methods, headers) {
+  const origin = req.get("origin") || "";
+  if (ALLOWED.includes(origin)) res.set("Access-Control-Allow-Origin", origin);
+  res.set("Vary", "Origin");
+  if (req.method === "OPTIONS") {
+    res.set("Access-Control-Allow-Methods", methods);
+    if (headers) res.set("Access-Control-Allow-Headers", headers);
+    res.status(204).send("");
+    return true;
+  }
+  return false;
+}
+async function authUser(req) {
+  const m = (req.get("authorization") || "").match(/^Bearer (.+)$/);
+  if (!m) return null;
+  try { return await admin.auth().verifyIdToken(m[1]); } catch (e) { return null; }
+}
+function todayKST() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
+function minWage(date) { return date >= "2027-01-01" ? 10700 : 10320; }
+
 exports.verifyBusiness = onRequest(
   { region: "asia-northeast3", secrets: [NTS_KEY], maxInstances: 5, timeoutSeconds: 15 },
   async (req, res) => {
@@ -98,6 +136,9 @@ exports.myAccount = onRequest(
             regions: v.regions || [], jobTypes: v.jobTypes || [],
             availableDays: v.availableDays || [], availableTimes: v.availableTimes || [],
             careerMethod: v.careerMethod || "",
+            careers: Array.isArray(v.careers) ? v.careers : [],
+            photo: typeof v.photo === "string" ? v.photo : "",
+            storePhotos: Array.isArray(v.storePhotos) ? v.storePhotos : [],
             bizType: v.bizType || "", address: v.address || "", addressDetail: v.addressDetail || "",
             bizVerified: !!(v.bizCheck && v.bizCheck.status === "nts_ok"),
           });
@@ -109,29 +150,153 @@ exports.myAccount = onRequest(
   }
 );
 
-// 공개된 단기 알바 공고 목록 (누구나 조회). 공고는 관리자 권한으로만 등록돼요.
+// 공개된 단기 알바 공고 목록 (누구나 조회). 오늘 이후 근무만 보여줘요.
 exports.listJobs = onRequest(
   { region: "asia-northeast3", maxInstances: 5, timeoutSeconds: 15 },
   async (req, res) => {
-    const origin = req.get("origin") || "";
-    if (ALLOWED.includes(origin)) res.set("Access-Control-Allow-Origin", origin);
-    res.set("Vary", "Origin");
-    if (req.method === "OPTIONS") { res.set("Access-Control-Allow-Methods", "GET"); return res.status(204).send(""); }
+    if (cors(req, res, "GET")) return;
     try {
-      const snap = await admin.firestore().collection("jobs").where("status", "==", "open").limit(200).get();
-      const jobs = snap.docs.map((d) => {
-        const v = d.data();
-        return {
-          id: d.id, title: v.title || "", storeName: v.storeName || "", jobType: v.jobType || "",
-          wage: v.wage || 0, date: v.date || "", time: v.time || "", address: v.address || "",
-          lat: typeof v.lat === "number" ? v.lat : null, lng: typeof v.lng === "number" ? v.lng : null,
-        };
-      });
-      res.set("Cache-Control", "public, max-age=60");
+      const today = todayKST();
+      const snap = await admin.firestore().collection("jobs").where("status", "==", "open").limit(300).get();
+      const jobs = snap.docs.map((d) => publicJob(d.id, d.data())).filter((j) => !j.date || j.date >= today);
+      res.set("Cache-Control", "public, max-age=30");
       return res.json({ jobs });
     } catch (e) {
       console.error("listJobs failed", e);
       return res.status(500).json({ jobs: [] });
     }
+  }
+);
+
+function publicJob(id, v) {
+  return {
+    id, title: v.title || "", storeName: v.storeName || "", jobType: v.jobType || "",
+    wage: v.wage || 0, date: v.date || "", start: v.start || "", end: v.end || "",
+    headcount: v.headcount || "", description: v.description || "", dress: v.dress || "",
+    skills: v.skills || [], perks: v.perks || "", transport: v.transport || "",
+    address: v.address || "", contact: v.contact || "", status: v.status || "",
+    lat: typeof v.lat === "number" ? v.lat : null, lng: typeof v.lng === "number" ? v.lng : null,
+    createdAt: v.createdAt && v.createdAt.toMillis ? v.createdAt.toMillis() : 0,
+  };
+}
+
+async function geocode(address) {
+  try {
+    const key = GEO_KEY.value();
+    if (!key || !address) return null;
+    const url = "https://maps.googleapis.com/maps/api/geocode/json?language=ko&region=kr&address="
+      + encodeURIComponent(address) + "&key=" + encodeURIComponent(key);
+    const j = await (await fetch(url)).json();
+    const loc = j.results && j.results[0] && j.results[0].geometry && j.results[0].geometry.location;
+    return loc ? { lat: loc.lat, lng: loc.lng } : null;
+  } catch (e) { console.error("geocode failed", e); return null; }
+}
+
+const GEO_KEY = defineSecret("GEO_KEY");
+const clip = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
+
+// 사장님 공고: GET = 내 공고 목록, POST {action:"create"|"close"}
+exports.employerJobs = onRequest(
+  { region: "asia-northeast3", secrets: [GEO_KEY], maxInstances: 5, timeoutSeconds: 20 },
+  async (req, res) => {
+    if (cors(req, res, "GET, POST", "Authorization, Content-Type")) return;
+    const user = await authUser(req);
+    if (!user) return res.status(401).json({ error: "로그인이 필요해요" });
+    const db = admin.firestore();
+
+    if (req.method === "GET") {
+      const snap = await db.collection("jobs").where("ownerUid", "==", user.uid).limit(100).get();
+      const jobs = snap.docs.map((d) => publicJob(d.id, d.data())).sort((a, b) => b.createdAt - a.createdAt);
+      return res.json({ jobs });
+    }
+    if (req.method !== "POST") return res.status(405).json({ error: "지원하지 않는 요청이에요" });
+
+    const body = req.body || {};
+    if (body.action === "close") {
+      const ref = db.collection("jobs").doc(clip(body.id, 64));
+      const doc = await ref.get();
+      if (!doc.exists || doc.data().ownerUid !== user.uid) return res.status(404).json({ error: "공고를 찾을 수 없어요" });
+      await ref.update({ status: "closed", closedAt: admin.firestore.FieldValue.serverTimestamp() });
+      return res.json({ ok: true });
+    }
+
+    // create
+    const accounts = (await findAccountsByPhone(user.phone_number)).filter((a) => a.col === "employers");
+    const emp = accounts.find((a) => a.data.bizCheck && a.data.bizCheck.status === "nts_ok") || accounts[0];
+    if (!emp) return res.status(403).json({ error: "사장님으로 가입한 뒤 공고를 올릴 수 있어요" });
+    if (!(emp.data.bizCheck && emp.data.bizCheck.status === "nts_ok")) {
+      return res.status(403).json({ error: "사업자 확인이 끝난 사장님만 공고를 올릴 수 있어요" });
+    }
+    const date = clip(body.date, 10), start = clip(body.start, 5), end = clip(body.end, 5);
+    const wage = Math.round(Number(body.wage) || 0);
+    const address = clip(body.address, 120);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < todayKST()) return res.status(400).json({ error: "근무 날짜를 확인해 주세요" });
+    if (!/^\d{2}:\d{2}$/.test(start) || !/^\d{2}:\d{2}$/.test(end) || start === end) return res.status(400).json({ error: "근무 시간을 확인해 주세요" });
+    if (wage < minWage(date)) return res.status(400).json({ error: `시급은 최저임금 ${minWage(date).toLocaleString()}원 이상이어야 해요` });
+    if (!address) return res.status(400).json({ error: "매장 위치를 입력해 주세요" });
+    if (!clip(body.description, 10)) return res.status(400).json({ error: "주요 업무를 입력해 주세요" });
+
+    const pos = await geocode(address);
+    const jobType = clip(body.jobType, 30);
+    const ref = await db.collection("jobs").add({
+      status: "open", ownerUid: user.uid, employerId: emp.id,
+      storeName: clip(emp.data.storeName, 60), bizType: clip(emp.data.bizType, 30),
+      title: clip(body.title, 60) || `${jobType} 단기 알바`, jobType,
+      date, start, end, wage, headcount: clip(body.headcount, 10),
+      dress: clip(body.dress, 120), skills: Array.isArray(body.skills) ? body.skills.slice(0, 10).map((x) => clip(x, 20)) : [],
+      description: clip(body.description, 1000), address, transport: clip(body.transport, 20), perks: clip(body.perks, 300),
+      contact: clip(body.contact, 20) || clip(emp.data.phone, 20),
+      lat: pos ? pos.lat : null, lng: pos ? pos.lng : null,
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+    return res.json({ ok: true, id: ref.id, located: !!pos });
+  }
+);
+
+// 가입을 마친 뒤 내 프로필 고치기: 경력·프로필 사진(알바), 매장 사진(사장님). 본인 휴대폰으로 로그인한 경우만.
+const okPhoto = (p, max) => typeof p === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p) && p.length <= max;
+exports.updateProfile = onRequest(
+  { region: "asia-northeast3", maxInstances: 5, timeoutSeconds: 15 },
+  async (req, res) => {
+    if (cors(req, res, "POST", "Authorization, Content-Type")) return;
+    if (req.method !== "POST") return res.status(405).json({ error: "지원하지 않는 요청이에요" });
+    const user = await authUser(req);
+    if (!user) return res.status(401).json({ error: "로그인이 필요해요" });
+    const body = req.body || {};
+    const upd = {}, col = body.as === "employer" ? "employers" : "workers";
+
+    if (col === "workers" && "careers" in body) {
+      const list = body.careers;
+      if (!Array.isArray(list) || list.length > 20) return res.status(400).json({ error: "경력은 20개까지 적을 수 있어요" });
+      const ymRe = /^(19[7-9]\d|20\d{2})-(0[1-9]|1[0-2])$/;
+      upd.careers = [];
+      for (const c of list) {
+        const item = { place: clip(c.place, 40), role: clip(c.role, 20), start: clip(c.start, 7),
+          end: c.current ? "" : clip(c.end, 7), current: !!c.current, desc: clip(c.desc, 300) };
+        if (!item.place || !ymRe.test(item.start) || (!item.current && (!ymRe.test(item.end) || item.end < item.start))) {
+          return res.status(400).json({ error: "경력 내용을 다시 확인해 주세요" });
+        }
+        upd.careers.push(item);
+      }
+      upd.careerMethod = upd.careers.length ? "직접 입력" : "없음";
+    }
+    if (col === "workers" && "photo" in body) {
+      if (body.photo !== "" && !okPhoto(body.photo, 200000)) return res.status(400).json({ error: "사진을 다시 골라 주세요" });
+      upd.photo = body.photo;
+    }
+    if (col === "employers" && "storePhotos" in body) {
+      const ps = body.storePhotos;
+      if (!Array.isArray(ps) || ps.length > 5 || !ps.every((p) => okPhoto(p, 180000))) return res.status(400).json({ error: "매장 사진을 다시 골라 주세요" });
+      upd.storePhotos = ps;
+    }
+    if (!Object.keys(upd).length) return res.status(400).json({ error: "바꿀 내용이 없어요" });
+
+    const mine = (await findAccountsByPhone(user.phone_number)).filter((a) => a.col === col);
+    if (!mine.length) return res.status(404).json({ error: "가입한 기록이 없어요" });
+    const db = admin.firestore();
+    upd.lastUpdated = admin.firestore.FieldValue.serverTimestamp();
+    await Promise.all(mine.map((a) => db.collection(col).doc(a.id).update(upd)));
+    delete upd.lastUpdated;
+    return res.json({ ok: true, ...upd });
   }
 );

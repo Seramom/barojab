@@ -138,7 +138,6 @@ body{word-break:keep-all;}
 </style>
 </head>
 <body>
-<div style="background:#FFF3DC;color:#8A4B00;text-align:center;font-size:.8rem;font-weight:700;padding:8px 16px;line-height:1.5;">예시 화면이에요 · 표시된 내용은 실제 데이터가 아니에요</div>
 
 <nav>
   <a href="index.html" class="nav-logo">
@@ -147,15 +146,15 @@ body{word-break:keep-all;}
   </a>
   <div class="nav-right">
     <a href="index.html">← 메인</a>
-    <a href="login.html" style="background:var(--p);color:#fff;padding:8px 18px;border-radius:20px;font-size:.82rem;font-weight:700;">로그인</a>
+    <a href="app.html" style="background:var(--p);color:#fff;padding:8px 18px;border-radius:20px;font-size:.82rem;font-weight:700;">내 홈</a>
   </div>
 </nav>
 
 <main>
   <div class="page-header">
     <div class="page-badge">🚨 사업주 전용</div>
-    <div class="page-title">긴급 공고 등록</div>
-    <div class="page-sub">공고 등록은 무료예요. 지금은 미리보기로 공고 모양을 확인할 수 있어요.</div>
+    <div class="page-title">단기 알바 공고 등록</div>
+    <div class="page-sub">공고 등록은 무료예요. 올린 공고는 근처 알바에게 바로 보여요.</div>
   </div>
 
   <!-- Progress nav -->
@@ -220,7 +219,7 @@ body{word-break:keep-all;}
       </div>
       <div class="form-group">
         <label class="form-label">모집 인원<span class="req">*</span></label>
-        <div class="tag-wrap">
+        <div class="tag-wrap" id="count-wrap">
           <div class="tag-chip on" onclick="selectCount(this)">1명</div>
           <div class="tag-chip" onclick="selectCount(this)">2명</div>
           <div class="tag-chip" onclick="selectCount(this)">3명</div>
@@ -239,13 +238,13 @@ body{word-break:keep-all;}
     <div class="section-card active">
       <div class="section-title"><span class="st-icon">💰</span>급여 설정</div>
       <div class="form-group">
-        <label class="form-label">시급<span class="req">*</span><span class="hint">2026년 최저시급 10,320원</span></label>
+        <label class="form-label">시급<span class="req">*</span><span class="hint" id="min-hint">최저시급 10,320원</span></label>
         <div class="pay-wrap">
           <input type="number" class="form-input" id="hourly-pay" placeholder="13,000" value="13600"/>
           <div class="pay-unit">원 / 시간</div>
         </div>
         <div class="pay-presets">
-          <div class="pay-preset" onclick="setPay(10320)">최저 10,320</div>
+          <div class="pay-preset" id="min-preset" onclick="setPay(minWage())">최저시급</div>
           <div class="pay-preset" onclick="setPay(12000)">12,000</div>
           <div class="pay-preset" onclick="setPay(13600)">13,600</div>
           <div class="pay-preset" onclick="setPay(15000)">15,000</div>
@@ -254,7 +253,7 @@ body{word-break:keep-all;}
       </div>
       <div style="background:var(--misty);border-radius:12px;padding:14px;margin-top:4px;">
         <div style="display:flex;justify-content:space-between;font-size:.85rem;">
-          <span style="color:var(--muted);">예상 총 급여 (5시간)</span>
+          <span style="color:var(--muted);" id="total-label">예상 총 급여 (5시간)</span>
           <span style="font-weight:800;color:var(--p);" id="total-pay">₩68,000</span>
         </div>
         <div style="font-size:.75rem;margin-top:4px;color:var(--muted);">공고 등록은 무료예요. 급여는 사장님이 알바에게 직접 지급해요.</div>
@@ -265,11 +264,11 @@ body{word-break:keep-all;}
       <div class="section-title"><span class="st-icon">👗</span>근무 조건</div>
       <div class="form-group">
         <label class="form-label">복장 안내</label>
-        <input type="text" class="form-input" placeholder="예: 검정 상의 + 청바지, 앞치마 제공"/>
+        <input type="text" class="form-input" id="dress" placeholder="예: 검정 상의 + 청바지, 앞치마 제공"/>
       </div>
       <div class="form-group">
         <label class="form-label">필요 스킬 (복수 선택)</label>
-        <div class="tag-wrap">
+        <div class="tag-wrap" id="skill-wrap">
           <div class="tag-chip" onclick="toggleTag(this)">서빙 경험</div>
           <div class="tag-chip" onclick="toggleTag(this)">주방 경험</div>
           <div class="tag-chip" onclick="toggleTag(this)">카페 경험</div>
@@ -292,15 +291,16 @@ body{word-break:keep-all;}
       <div class="section-title"><span class="st-icon">📋</span>업무 내용</div>
       <div class="form-group">
         <label class="form-label">주요 업무<span class="req">*</span></label>
-        <textarea class="form-textarea" placeholder="예: 손님 응대 및 주문 받기, 테이블 정리, 음료 서빙&#10;구체적으로 적을수록 좋은 알바가 지원해요."></textarea>
+        <textarea class="form-textarea" id="desc" placeholder="예: 손님 응대 및 주문 받기, 테이블 정리, 음료 서빙&#10;구체적으로 적을수록 좋은 알바가 지원해요."></textarea>
       </div>
       <div class="form-group">
         <label class="form-label">매장 위치<span class="req">*</span></label>
-        <input type="text" class="form-input" placeholder="예: 서울 강남구 역삼동 (역삼역 3번 출구 도보 3분)"/>
+        <input type="text" class="form-input" id="addr" placeholder="예: 서울 마포구 상암산로1길 52"/>
+        <div class="form-hint">도로명 주소를 넣으면 알바가 거리로 찾을 수 있어요.</div>
       </div>
       <div class="form-group">
         <label class="form-label">주차 가능 여부</label>
-        <div class="tag-wrap">
+        <div class="tag-wrap" id="park-wrap">
           <div class="tag-chip" onclick="selectParking(this)">주차 가능</div>
           <div class="tag-chip" onclick="selectParking(this)">주차 불가</div>
           <div class="tag-chip on" onclick="selectParking(this)">대중교통 이용</div>
@@ -308,7 +308,12 @@ body{word-break:keep-all;}
       </div>
       <div class="form-group">
         <label class="form-label">추가 안내 사항 (선택)</label>
-        <textarea class="form-textarea" placeholder="예: 식사 제공, 주차비 지원" style="min-height:70px;"></textarea>
+        <textarea class="form-textarea" id="perks" placeholder="예: 식사 제공, 주차비 지원" style="min-height:70px;"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">알바가 연락할 번호<span class="req">*</span></label>
+        <input type="tel" class="form-input" id="contact" placeholder="010-0000-0000"/>
+        <div class="form-hint">공고에 표시돼요. 알바가 이 번호로 직접 연락해요.</div>
       </div>
     </div>
     <div class="btn-wrap">
@@ -337,45 +342,39 @@ body{word-break:keep-all;}
 
     <div class="section-card active">
       <div class="section-title"><span class="st-icon">✅</span>최종 확인</div>
-      <div style="display:flex;flex-direction:column;gap:10px;">
-        <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:.88rem;">
-          <span style="color:var(--muted);">직종</span><span style="font-weight:700;" id="confirm-type">홀서빙</span>
-        </div>
-        <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:.88rem;">
-          <span style="color:var(--muted);">근무일</span><span style="font-weight:700;">오늘</span>
-        </div>
-        <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:.88rem;">
-          <span style="color:var(--muted);">근무 시간</span><span style="font-weight:700;">17:00 ~ 22:00 (5시간)</span>
-        </div>
-        <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:.88rem;">
-          <span style="color:var(--muted);">시급</span><span style="font-weight:700;color:var(--p);">₩13,600</span>
-        </div>
-        <div style="display:flex;justify-content:space-between;padding:10px 0;font-size:.88rem;">
-          <span style="color:var(--muted);">모집 인원</span><span style="font-weight:700;">1명</span>
-        </div>
-      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;" id="confirm-list"><span id="confirm-type" style="display:none"></span></div>
     </div>
 
     <div style="background:rgba(34,197,139,.08);border:1.5px solid rgba(34,197,139,.2);border-radius:14px;padding:14px;margin-bottom:16px;font-size:.85rem;color:var(--txt-sub);line-height:1.6;">
-      공고가 등록되면 근무 시간·거리·경력·스킬을 비교해 조건이 맞는 알바와 <strong>매칭 적합도</strong>를 보여드려요.<br/>
-      매칭 적합도는 채용 성공 확률이 아니에요.
+      공고를 올리면 근처 알바의 <strong>단기 알바 목록</strong>에 바로 보여요.<br/>
+      알바는 공고에 적힌 번호로 사장님께 직접 연락해요. 채용과 급여는 사장님과 알바가 직접 진행해요.
     </div>
 
     <div class="btn-wrap">
-      <button class="btn-main" onclick="submitJob()">공고 올리기</button>
+      <button class="btn-main" id="submit-btn" onclick="submitJob()">공고 올리기</button>
+      <div class="form-hint" id="submit-msg" style="text-align:center;min-height:18px;margin-top:8px"></div>
       <button class="btn-sub" onclick="goStep(3)">← 이전으로</button>
     </div>
   </div>
 </main>
 
 <!-- Success Modal -->
+<div class="modal-overlay" id="gate-modal">
+  <div class="modal">
+    <div class="modal-icon">🏢</div>
+    <div class="modal-title" id="gate-title">사장님 로그인이 필요해요</div>
+    <div class="modal-sub" id="gate-sub">사장님으로 가입한 휴대폰 번호로 로그인하면 공고를 올릴 수 있어요.</div>
+    <button class="modal-btn" id="gate-btn" onclick="location.href='login.html?next=post-job'">로그인하기</button>
+    <button class="modal-btn-sub" onclick="location.href='index.html'">메인으로</button>
+  </div>
+</div>
 <div class="modal-overlay" id="success-modal">
   <div class="modal">
-    <div class="modal-icon">🛠️</div>
-    <div class="modal-title">공고 등록은 정식 오픈과 함께 열려요</div>
-    <div class="modal-sub">출시되면 사장님 계정으로 바로 공고를 올릴 수 있어요.<br/>먼저 회원가입을 해두시면 가장 먼저 알려드릴게요.</div>
-    <button class="modal-btn" onclick="window.location.href='signup.html?type=employer'">사장님으로 회원가입</button>
-    <button class="modal-btn-sub" onclick="closeModal()">닫기</button>
+    <div class="modal-icon">🎉</div>
+    <div class="modal-title">공고가 올라갔어요</div>
+    <div class="modal-sub" id="success-sub">근처 알바의 단기 알바 목록에 바로 보여요.</div>
+    <button class="modal-btn" onclick="window.location.href='app.html'">내 공고 보기</button>
+    <button class="modal-btn-sub" onclick="location.reload()">공고 하나 더 올리기</button>
   </div>
 </div>
 
@@ -403,10 +402,13 @@ function selectJobType(el) {
   document.getElementById('confirm-type').textContent = selectedType;
 }
 
+let urgency = 'today';
 function selectUrgency(el, type) {
+  urgency = type;
   document.querySelectorAll('.urgency-opt').forEach(o => o.classList.remove('on'));
   el.classList.add('on');
   document.getElementById('date-group').style.display = type === 'scheduled' ? 'block' : 'none';
+  refreshMin();
 }
 
 function selectCount(el) {
@@ -431,16 +433,31 @@ function setPay(v) {
   updatePay();
 }
 
+function kstDate(offset) { return new Date(Date.now() + 9 * 3600e3 + offset * 864e5).toISOString().slice(0, 10); }
+function workDate() { return urgency === 'today' ? kstDate(0) : urgency === 'tomorrow' ? kstDate(1) : (document.getElementById('work-date').value || ''); }
+function minWage() { return workDate() >= '2027-01-01' ? 10700 : 10320; }
+function hoursWorked() {
+  const s = document.getElementById('start-time').value, e = document.getElementById('end-time').value;
+  if (!s || !e) return 0;
+  let d = (+e.slice(0,2)*60 + +e.slice(3)) - (+s.slice(0,2)*60 + +s.slice(3)); if (d <= 0) d += 1440;
+  return d / 60;
+}
+function refreshMin() {
+  const m = minWage();
+  document.getElementById('min-hint').textContent = `최저시급 ${m.toLocaleString()}원`;
+  document.getElementById('min-preset').textContent = `최저 ${m.toLocaleString()}`;
+  updatePay();
+}
+document.getElementById('work-date')?.addEventListener('change', refreshMin);
 function updatePay() {
   const pay = parseInt(document.getElementById('hourly-pay').value) || 0;
-  const hours = 5;
-  const total = pay * hours;
-  const fee = Math.round(total * 0.1);
+  const h = hoursWorked();
+  const total = Math.round(pay * h);
+  const hl = (Math.round(h * 10) / 10) + '시간';
+  document.getElementById('total-label').textContent = `예상 총 급여 (${hl})`;
   document.getElementById('total-pay').textContent = '₩' + total.toLocaleString();
-  const feeEl = document.getElementById('fee-pay'); if (feeEl) feeEl.textContent = '₩' + fee.toLocaleString();
   document.getElementById('preview-pay').textContent = '₩' + total.toLocaleString();
 }
-
 document.getElementById('hourly-pay')?.addEventListener('input', updatePay);
 
 // Time duration
@@ -456,16 +473,91 @@ function updateDuration() {
   const mins = diff % 60;
   document.getElementById('duration-label').textContent = `⏱ ${hours}시간${mins ? ' ' + mins + '분' : ''} 근무`;
 }
-document.getElementById('start-time')?.addEventListener('change', updateDuration);
-document.getElementById('end-time')?.addEventListener('change', updateDuration);
+document.getElementById('start-time')?.addEventListener('change', () => { updateDuration(); updatePay(); });
+document.getElementById('end-time')?.addEventListener('change', () => { updateDuration(); updatePay(); });
 
-function submitJob() {
-  const modal = document.getElementById('success-modal');
-  modal.classList.add('show');
+const onText = sel => [...document.querySelectorAll(sel + ' .tag-chip.on')].map(c => c.textContent.trim());
+function collectJob() {
+  return {
+    jobType: selectedType.replace(/^[^가-힣A-Za-z]+/, '').trim(),
+    date: workDate(),
+    start: document.getElementById('start-time').value,
+    end: document.getElementById('end-time').value,
+    headcount: onText('#count-wrap')[0] || '1명',
+    wage: parseInt(document.getElementById('hourly-pay').value) || 0,
+    dress: document.getElementById('dress').value,
+    skills: onText('#skill-wrap'),
+    description: document.getElementById('desc').value,
+    address: document.getElementById('addr').value,
+    transport: onText('#park-wrap')[0] || '',
+    perks: document.getElementById('perks').value,
+    contact: document.getElementById('contact').value,
+  };
+}
+const escH = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function renderConfirm() {
+  const j = collectJob();
+  const rows = [['직종', j.jobType], ['근무일', j.date || '날짜를 골라 주세요'], ['근무 시간', `${j.start} ~ ${j.end} (${Math.round(hoursWorked()*10)/10}시간)`],
+    ['시급', '₩' + j.wage.toLocaleString()], ['모집 인원', j.headcount], ['위치', j.address || '입력해 주세요'], ['연락처', j.contact || '입력해 주세요']];
+  document.getElementById('confirm-list').innerHTML = rows.map(([k, v], i) =>
+    `<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;${i < rows.length - 1 ? 'border-bottom:1px solid var(--border);' : ''}font-size:.88rem;"><span style="color:var(--muted);flex:none">${k}</span><span style="font-weight:700;text-align:right">${escH(v)}</span></div>`).join('');
+  document.getElementById('preview-meta').textContent = `📍 ${j.address || '매장 위치'} · ${j.date} ${j.start}~${j.end}`;
+  document.getElementById('preview-title').textContent = `${j.jobType} 단기 알바`;
+}
+const _goStep = goStep;
+goStep = function (n) { _goStep(n); if (n === 4) renderConfirm(); };
+async function submitJob() {
+  const j = collectJob(), msg = document.getElementById('submit-msg'), btn = document.getElementById('submit-btn');
+  const fail = t => { msg.style.color = 'var(--a, #FF5C8A)'; msg.textContent = t; };
+  if (!j.date) return fail('근무 날짜를 골라 주세요.');
+  if (j.wage < minWage()) return fail(`시급은 최저임금 ${minWage().toLocaleString()}원 이상이어야 해요.`);
+  if (!j.description.trim()) return fail('주요 업무를 입력해 주세요.');
+  if (!j.address.trim()) return fail('매장 위치를 입력해 주세요.');
+  if (j.contact.replace(/\D/g, '').length < 9) return fail('알바가 연락할 번호를 입력해 주세요.');
+  if (!window.ojobToken) return fail('로그인이 필요해요.');
+  btn.disabled = true; btn.textContent = '올리는 중…'; msg.textContent = '';
+  try {
+    const r = await fetch('https://asia-northeast3-ojob-75ce8.cloudfunctions.net/employerJobs', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await window.ojobToken() },
+      body: JSON.stringify({ action: 'create', ...j }) });
+    const out = await r.json();
+    if (!r.ok) throw new Error(out.error || '공고를 올리지 못했어요.');
+    if (!out.located) document.getElementById('success-sub').textContent = '공고가 올라갔어요. 주소 위치를 찾지 못해 거리 검색에는 빠질 수 있어요. 도로명 주소로 다시 올리면 정확해져요.';
+    document.getElementById('success-modal').classList.add('show');
+  } catch (e) { fail(e.message); }
+  btn.disabled = false; btn.textContent = '공고 올리기';
 }
 function closeModal() {
   document.getElementById('success-modal').classList.remove('show');
 }
+</script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  const app = initializeApp({ apiKey: "AIzaSyCvoY7a5higrhCpDussWMHBqIbXvbHBwuQ", authDomain: "ojob-75ce8.firebaseapp.com", projectId: "ojob-75ce8",
+    storageBucket: "ojob-75ce8.firebasestorage.app", messagingSenderId: "862980916981", appId: "1:862980916981:web:6594716e3d7818911727bc" });
+  const auth = getAuth(app);
+  const gate = (title, sub, btnText, href) => {
+    document.getElementById('gate-title').textContent = title; document.getElementById('gate-sub').textContent = sub;
+    const b = document.getElementById('gate-btn'); b.textContent = btnText; b.onclick = () => location.href = href;
+    document.getElementById('gate-modal').classList.add('show');
+  };
+  onAuthStateChanged(auth, async u => {
+    if (!u) return gate('사장님 로그인이 필요해요', '사장님으로 가입한 휴대폰 번호로 로그인하면 공고를 올릴 수 있어요.', '로그인하기', 'login.html?next=post-job');
+    window.ojobToken = () => u.getIdToken();
+    try {
+      const r = await fetch("https://asia-northeast3-ojob-75ce8.cloudfunctions.net/myAccount", { headers: { Authorization: "Bearer " + await u.getIdToken() } });
+      const list = r.ok ? (await r.json()).accounts : [];
+      const emp = list.find(a => a.type === 'employer');
+      if (!emp) return gate('사장님 가입이 필요해요', '이 번호는 사장님으로 가입돼 있지 않아요. 사장님으로 가입하면 바로 공고를 올릴 수 있어요.', '사장님으로 가입하기', 'signup.html?type=employer');
+      if (!emp.bizVerified) return gate('사업자 확인이 필요해요', '국세청 사업자 확인을 마친 사장님만 공고를 올릴 수 있어요. 사장님 가입에서 사업자 확인을 다시 진행해 주세요.', '사업자 확인하러 가기', 'signup.html?type=employer');
+      const addr = [emp.address, emp.addressDetail].filter(Boolean).join(' ');
+      if (addr && !document.getElementById('addr').value) document.getElementById('addr').value = emp.address || '';
+      const ph = (u.phoneNumber || '').replace('+82', '0').replace(/(\d{3})(\d{3,4})(\d{4})/, '$1-$2-$3');
+      if (!document.getElementById('contact').value) document.getElementById('contact').value = ph;
+    } catch (e) {}
+  });
+  refreshMin();
 </script>
 </body>
 </html>

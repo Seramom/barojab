@@ -210,7 +210,7 @@ async function logout() { if (window.ojobSignOut) await window.ojobSignOut(); lo
   };
   window.ojobConfirmCode = async (code) => { if (!confirmation) throw new Error('no-code'); await confirmation.confirm(code); };
   window.ojobSignOut = () => signOut(auth);
-  onAuthStateChanged(auth, u => { if (u) location.replace('app.html'); });
+  onAuthStateChanged(auth, u => { if (u) location.replace(new URLSearchParams(location.search).get('next') === 'post-job' ? 'post-job.html' : 'app.html'); });
 
 </script>
 </body>
