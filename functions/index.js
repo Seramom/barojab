@@ -137,6 +137,8 @@ exports.myAccount = onRequest(
             availableDays: v.availableDays || [], availableTimes: v.availableTimes || [],
             careerMethod: v.careerMethod || "",
             careers: Array.isArray(v.careers) ? v.careers : [],
+            photo: typeof v.photo === "string" ? v.photo : "",
+            storePhotos: Array.isArray(v.storePhotos) ? v.storePhotos : [],
             bizType: v.bizType || "", address: v.address || "", addressDetail: v.addressDetail || "",
             bizVerified: !!(v.bizCheck && v.bizCheck.status === "nts_ok"),
           });
@@ -251,35 +253,50 @@ exports.employerJobs = onRequest(
   }
 );
 
-// 알바생 경력 저장 (가입을 마친 뒤 내 프로필에서 고칠 때). 본인 휴대폰으로 로그인한 경우만.
-exports.updateCareers = onRequest(
+// 가입을 마친 뒤 내 프로필 고치기: 경력·프로필 사진(알바), 매장 사진(사장님). 본인 휴대폰으로 로그인한 경우만.
+const okPhoto = (p, max) => typeof p === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p) && p.length <= max;
+exports.updateProfile = onRequest(
   { region: "asia-northeast3", maxInstances: 5, timeoutSeconds: 15 },
   async (req, res) => {
     if (cors(req, res, "POST", "Authorization, Content-Type")) return;
     if (req.method !== "POST") return res.status(405).json({ error: "지원하지 않는 요청이에요" });
     const user = await authUser(req);
     if (!user) return res.status(401).json({ error: "로그인이 필요해요" });
-    const list = (req.body && req.body.careers) || [];
-    if (!Array.isArray(list) || list.length > 20) return res.status(400).json({ error: "경력은 20개까지 적을 수 있어요" });
-    const ymRe = /^(19[7-9]\d|20\d{2})-(0[1-9]|1[0-2])$/;
-    const careers = [];
-    for (const c of list) {
-      const item = {
-        place: clip(c.place, 40), role: clip(c.role, 20), start: clip(c.start, 7),
-        end: c.current ? "" : clip(c.end, 7), current: !!c.current, desc: clip(c.desc, 300),
-      };
-      if (!item.place || !ymRe.test(item.start) || (!item.current && (!ymRe.test(item.end) || item.end < item.start))) {
-        return res.status(400).json({ error: "경력 내용을 다시 확인해 주세요" });
+    const body = req.body || {};
+    const upd = {}, col = body.as === "employer" ? "employers" : "workers";
+
+    if (col === "workers" && "careers" in body) {
+      const list = body.careers;
+      if (!Array.isArray(list) || list.length > 20) return res.status(400).json({ error: "경력은 20개까지 적을 수 있어요" });
+      const ymRe = /^(19[7-9]\d|20\d{2})-(0[1-9]|1[0-2])$/;
+      upd.careers = [];
+      for (const c of list) {
+        const item = { place: clip(c.place, 40), role: clip(c.role, 20), start: clip(c.start, 7),
+          end: c.current ? "" : clip(c.end, 7), current: !!c.current, desc: clip(c.desc, 300) };
+        if (!item.place || !ymRe.test(item.start) || (!item.current && (!ymRe.test(item.end) || item.end < item.start))) {
+          return res.status(400).json({ error: "경력 내용을 다시 확인해 주세요" });
+        }
+        upd.careers.push(item);
       }
-      careers.push(item);
+      upd.careerMethod = upd.careers.length ? "직접 입력" : "없음";
     }
-    const workers = (await findAccountsByPhone(user.phone_number)).filter((a) => a.col === "workers");
-    if (!workers.length) return res.status(404).json({ error: "알바생으로 가입한 기록이 없어요" });
+    if (col === "workers" && "photo" in body) {
+      if (body.photo !== "" && !okPhoto(body.photo, 200000)) return res.status(400).json({ error: "사진을 다시 골라 주세요" });
+      upd.photo = body.photo;
+    }
+    if (col === "employers" && "storePhotos" in body) {
+      const ps = body.storePhotos;
+      if (!Array.isArray(ps) || ps.length > 5 || !ps.every((p) => okPhoto(p, 180000))) return res.status(400).json({ error: "매장 사진을 다시 골라 주세요" });
+      upd.storePhotos = ps;
+    }
+    if (!Object.keys(upd).length) return res.status(400).json({ error: "바꿀 내용이 없어요" });
+
+    const mine = (await findAccountsByPhone(user.phone_number)).filter((a) => a.col === col);
+    if (!mine.length) return res.status(404).json({ error: "가입한 기록이 없어요" });
     const db = admin.firestore();
-    await Promise.all(workers.map((w) => db.collection("workers").doc(w.id).update({
-      careers, careerMethod: careers.length ? "직접 입력" : "없음",
-      lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
-    })));
-    return res.json({ ok: true, careers });
+    upd.lastUpdated = admin.firestore.FieldValue.serverTimestamp();
+    await Promise.all(mine.map((a) => db.collection(col).doc(a.id).update(upd)));
+    delete upd.lastUpdated;
+    return res.json({ ok: true, ...upd });
   }
 );

@@ -29,7 +29,7 @@ gcloud secrets add-iam-policy-binding GEO_KEY --member="serviceAccount:$SA" --ro
 RT=$(gcloud functions runtimes list --region="$REGION" --format="value(name)" 2>/dev/null | grep '^nodejs' | sort -V | tail -1)
 echo "▶ 3/4 함수 배포 중 (런타임 $RT) — 몇 분 걸려요"
 common=(--gen2 --region="$REGION" --runtime="$RT" --source=. --trigger-http --allow-unauthenticated --max-instances=5 --quiet)
-for f in myAccount listJobs updateCareers; do
+for f in myAccount listJobs updateProfile; do
   gcloud functions deploy "$f" --entry-point="$f" "${common[@]}" >/dev/null && echo "  ✓ $f"
 done
 gcloud functions deploy employerJobs --entry-point=employerJobs --set-secrets=GEO_KEY=GEO_KEY:latest "${common[@]}" >/dev/null && echo "  ✓ employerJobs"

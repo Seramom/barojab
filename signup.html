@@ -343,6 +343,7 @@ body{word-break:keep-all;}
 <!-- 포트원 SDK를 미리 불러와서, 버튼을 누르는 즉시 인증창이 열리게(팝업 차단 방지) -->
 <script src="https://cdn.portone.io/v2/browser-sdk.js" async></script>
 <script src="careers.js"></script>
+<script src="photos.js"></script>
 </head>
 <body>
 
@@ -655,7 +656,7 @@ body{word-break:keep-all;}
           <div class="ua-text">매장 외부/내부 사진 업로드</div>
           <div class="ua-sub">JPG, PNG · 최대 5장</div>
         </div>
-        <input type="file" id="store-photo" accept="image/*" multiple style="display:none"/>
+        <input type="file" id="store-photo" accept="image/*" multiple style="display:none" onchange="addStorePhotos(this)"/>
         <div id="photo-preview" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
       </div>
       <div class="btn-wrap">
@@ -837,6 +838,7 @@ function collectStepData(step) {
     data.identity = identity;
   } else if (step === 2 && isWorker) {
     data.name = document.querySelector('#step-2-worker input[placeholder="실명 입력"]')?.value || '';
+    if (window._photo) data.photo = window._photo;
   } else if (step === 2 && !isWorker) {
     data.bizNumber = document.getElementById('biz-num')?.value || '';
     data.bizOwnerName = document.getElementById('biz-owner')?.value.trim() || '';
@@ -857,6 +859,8 @@ function collectStepData(step) {
     data.address = document.getElementById('addr-text')?.textContent || '';
     data.addressDetail = document.querySelector('#step-4-employer input[placeholder="예: 2층, B동 101호"]')?.value || '';
     data.addressGuide = document.querySelector('#step-4-employer input[placeholder="예: 강남역 3번 출구에서 도보 5분"]')?.value || '';
+  } else if (step === 5 && !isWorker) {
+    data.storePhotos = window._storePhotos || [];
   } else if (step === 5 && isWorker) {
     data.careers = window._careers || [];
     data.careerMethod = data.careers.length ? '직접 입력' : '없음';
@@ -1088,18 +1092,28 @@ function selectCareer(el, type) {
 }
 
 // ── PHOTO ──
-function previewPhoto(input) {
-  if (input.files && input.files[0]) {
-    const reader = new FileReader();
-    reader.onload = e => {
-      const pu = document.querySelector('.photo-upload');
-      pu.style.backgroundImage = `url(${e.target.result})`;
-      pu.style.backgroundSize = 'cover';
-      pu.style.backgroundPosition = 'center';
-      pu.innerHTML = '';
-    };
-    reader.readAsDataURL(input.files[0]);
+async function previewPhoto(input) {
+  const f = input.files && input.files[0]; if (!f) return;
+  const pu = document.querySelector('.photo-upload');
+  try {
+    window._photo = await OJobPhoto.profile(f);
+    pu.style.backgroundImage = `url(${window._photo})`; pu.style.backgroundSize = 'cover'; pu.style.backgroundPosition = 'center';
+    pu.innerHTML = '';
+  } catch (e) { alert(e.message); }
+  input.value = '';
+}
+window._storePhotos = [];
+function drawStorePhotos() {
+  document.getElementById('photo-preview').innerHTML = window._storePhotos.map((p, i) =>
+    `<div style="position:relative;width:88px;height:88px;border-radius:12px;overflow:hidden;background:#eee"><img src="${p}" style="width:100%;height:100%;object-fit:cover"/><button type="button" onclick="window._storePhotos.splice(${i},1);drawStorePhotos()" style="position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:14px;line-height:24px;cursor:pointer">×</button></div>`).join('');
+}
+async function addStorePhotos(input) {
+  const files = [...(input.files || [])];
+  for (const f of files) {
+    if (window._storePhotos.length >= 5) { alert('매장 사진은 5장까지 올릴 수 있어요.'); break; }
+    try { window._storePhotos.push(await OJobPhoto.store(f)); } catch (e) { alert(e.message); }
   }
+  input.value = ''; drawStorePhotos();
 }
 
 // ── TERMS ──
