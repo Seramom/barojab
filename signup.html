@@ -332,10 +332,14 @@ body{word-break:keep-all;}
 .btn-idv{width:100%;padding:15px;border:none;border-radius:14px;background:var(--charcoal,#1E1B2E);color:#fff;font-weight:800;font-size:.95rem;cursor:pointer;font-family:inherit;}
 .btn-idv:disabled{opacity:.5;cursor:default;}
 .btn-idv.done{background:var(--g,#22C58B);}
+.code-row{display:flex;gap:8px;margin-top:12px;}
+.code-row .form-input{flex:1;letter-spacing:.3em;text-align:center;font-weight:700;}
+.btn-code{padding:0 18px;border:none;border-radius:14px;background:var(--p,#7A3BFF);color:#fff;font-weight:800;font-family:inherit;cursor:pointer;min-height:48px;}
+.btn-code:disabled{opacity:.5;cursor:default;}
+.career-opt.soon{opacity:.45;cursor:default;pointer-events:none;}
 .btn-next:disabled{opacity:.4;cursor:not-allowed;}
 </style>
 <!-- 포트원 SDK를 미리 불러와서, 버튼을 누르는 즉시 인증창이 열리게(팝업 차단 방지) -->
-<script src="https://cdn.portone.io/v2/browser-sdk.js" async></script>
 </head>
 <body>
 
@@ -388,12 +392,8 @@ body{word-break:keep-all;}
     <div class="step" id="step-1">
       <div class="step-inner">
         <div class="step-icon">🔐</div>
-        <div class="step-title">간편하게<br/>본인 확인해요</div>
-        <div class="step-desc">평소 쓰는 인증서 앱으로 1분이면 끝나요.</div>
-
-        <div class="idv-providers">
-          <span>네이버</span><span>PASS</span><span>토스</span><span>카카오</span><span>페이코</span>
-        </div>
+        <div class="step-title">휴대폰으로<br/>본인 확인해요</div>
+        <div class="step-desc">문자로 받은 인증번호 6자리를 넣으면 끝나요.</div>
 
         <div class="form-group">
           <label class="form-label">이름<span class="req">*</span></label>
@@ -403,8 +403,13 @@ body{word-break:keep-all;}
           <label class="form-label">휴대폰 번호<span class="req">*</span></label>
           <input type="tel" class="form-input" id="phone-input" placeholder="010-0000-0000" oninput="formatPhone(this)" autocomplete="tel"/>
         </div>
-        <button class="btn-idv" id="btn-idv" onclick="startIdentityVerification()">간편 본인인증 하기</button>
+        <button class="btn-idv" id="btn-idv" onclick="startIdentityVerification()">인증번호 받기</button>
+        <div class="code-row" id="code-row" style="display:none">
+          <input type="text" class="form-input" id="idv-code" inputmode="numeric" maxlength="6" placeholder="인증번호 6자리" autocomplete="one-time-code"/>
+          <button class="btn-code" id="btn-code" onclick="confirmIdentityCode()">확인</button>
+        </div>
         <div class="form-hint" id="idv-status"></div>
+        <div id="recaptcha-box"></div>
       </div>
       <div class="btn-wrap">
         <button class="btn-next" id="btn-phone" onclick="nextStep()" disabled>다음으로</button>
@@ -628,9 +633,9 @@ body{word-break:keep-all;}
         <div class="step-title">경력을 확인해요</div>
         <div class="step-desc">본인이 작성한 경력과 자료로 확인된 경력은 구분해 표시돼요. 건너뛸 수 있어요.</div>
         <div class="career-opts">
-          <div class="career-opt" onclick="selectCareer(this,'insurance')">
+          <div class="career-opt soon" aria-disabled="true">
             <div class="co-icon">🏛️</div>
-            <div class="co-text"><div class="co-title">4대보험 이력 불러오기</div><div class="co-sub">준비 중이에요</div></div>
+            <div class="co-text"><div class="co-title">4대보험 이력 불러오기</div><div class="co-sub">곧 열려요</div></div>
             <div class="co-arrow">›</div>
           </div>
           <div class="career-opt" onclick="selectCareer(this,'resume')">
@@ -883,93 +888,58 @@ function formatPhone(input) {
   input.value = v;
 }
 
-// ── 간편 본인인증 (KG이니시스 통합인증 via PortOne V2) ──
-// storeId·channelKey를 넣으면 포트원 테스트 채널로 실제 인증창이 떠요.
-// 비워 두면 화면만 시험해 볼 수 있는 데모 동작을 해요.
-const PORTONE = {
-  storeId: 'store-a66bf12c-7538-47e2-b06c-c6f80645e9b9',                 // 포트원 상점 ID
-  channelKey: 'channel-key-4be5addb-6ab0-4fcb-b3e0-563d8e3bd0ed',        // KG이니시스 통합인증 '테스트' 채널 (공용 MID MIIiasTest)
-  mode: 'test'      // 사업자등록·계약 후 'live'로 변경
-};
+// ── 휴대폰 본인확인 (Firebase 문자 인증) ──
+// 사업자등록 후 정식 본인인증(PASS 등)으로 바꿀 수 있어요. 지금은 휴대폰 소유만 확인해요.
 let identity = null;
-
-function loadPortOne() {
-  return new Promise((ok, fail) => {
-    if (window.PortOne) return ok();
-    const sc = document.createElement('script');
-    sc.src = 'https://cdn.portone.io/v2/browser-sdk.js';
-    sc.onload = ok; sc.onerror = fail;
-    document.head.appendChild(sc);
-  });
-}
 
 async function startIdentityVerification() {
   const name = document.getElementById('idv-name').value.trim();
-  const phone = document.getElementById('phone-input').value.replace(/\D/g,'');
+  const raw = document.getElementById('phone-input').value.replace(/\D/g,'');
   const status = document.getElementById('idv-status');
-  if (!name || phone.length < 10) { status.style.color = 'var(--a)'; status.textContent = '이름과 휴대폰 번호를 입력해 주세요.'; return; }
+  if (!name || !/^01\d{8,9}$/.test(raw)) { status.style.color = 'var(--a)'; status.textContent = '이름과 휴대폰 번호를 정확히 입력해 주세요.'; return; }
+  if (!window.ojobSendCode) { status.style.color = 'var(--a)'; status.textContent = '잠시 후 다시 시도해 주세요.'; return; }
 
   const btn = document.getElementById('btn-idv');
-  btn.disabled = true; btn.textContent = '인증 진행 중…';
-  const idvId = 'ojob-idv-' + (crypto.randomUUID ? crypto.randomUUID() : Date.now());
-
+  btn.disabled = true; btn.textContent = '인증번호 보내는 중…';
   try {
-    if (PORTONE.storeId && PORTONE.channelKey) {
-      await loadPortOne();
-      try { sessionStorage.setItem('ojob_idv', JSON.stringify({ type: userType, name, phone: document.getElementById('phone-input').value, idvId })); } catch (e) {}
-      const res = await PortOne.requestIdentityVerification({
-        storeId: PORTONE.storeId,
-        identityVerificationId: idvId,
-        channelKey: PORTONE.channelKey,
-        redirectUrl: location.origin + location.pathname
-      });
-      if (!res || res.code !== undefined) throw new Error(res?.message || '인증이 취소됐어요.');
-      identity = { mode: PORTONE.mode, provider: 'inicis-unified', identityVerificationId: idvId, verified: false, serverChecked: false };
-    } else {
-      await new Promise(r => setTimeout(r, 900));   // 데모: 인증창 대신 잠깐 대기
-      identity = { mode: 'demo', provider: 'none', identityVerificationId: idvId, verified: false, serverChecked: false };
-    }
-    markIdentityDone(name);
+    await window.ojobSendCode('+82' + raw.slice(1));
+    document.getElementById('code-row').style.display = 'flex';
+    document.getElementById('idv-code').focus();
+    btn.textContent = '인증번호 다시 받기'; btn.disabled = false;
+    status.style.color = 'var(--muted)'; status.textContent = '문자로 받은 6자리 숫자를 입력해 주세요.';
   } catch (e) {
-    btn.disabled = false; btn.textContent = '간편 본인인증 하기';
-    status.style.color = 'var(--a)'; status.textContent = e.message || '인증에 실패했어요. 다시 시도해 주세요.';
+    btn.disabled = false; btn.textContent = '인증번호 받기';
+    status.style.color = 'var(--a)';
+    status.textContent = /too-many/.test(e.code || '') ? '요청이 많아요. 잠시 후 다시 시도해 주세요.' : '인증번호를 보내지 못했어요. 번호를 확인하고 다시 시도해 주세요.';
+  }
+}
+
+async function confirmIdentityCode() {
+  const code = document.getElementById('idv-code').value.replace(/\D/g,'');
+  const status = document.getElementById('idv-status');
+  if (code.length !== 6) { status.style.color = 'var(--a)'; status.textContent = '인증번호 6자리를 입력해 주세요.'; return; }
+  const cb = document.getElementById('btn-code'); cb.disabled = true;
+  try {
+    const uid = await window.ojobConfirmCode(code);
+    identity = { mode: 'live', provider: 'firebase-phone', phoneVerified: true, uid, verified: false, serverChecked: false };
+    document.getElementById('code-row').style.display = 'none';
+    markIdentityDone(document.getElementById('idv-name').value.trim());
+  } catch (e) {
+    cb.disabled = false;
+    status.style.color = 'var(--a)'; status.textContent = '인증번호가 맞지 않아요. 다시 확인해 주세요.';
   }
 }
 
 function markIdentityDone(name) {
     const btn = document.getElementById('btn-idv'), status = document.getElementById('idv-status');
     btn.disabled = true;
-    btn.classList.add('done'); btn.textContent = '✓ 본인인증 완료';
+    btn.classList.add('done'); btn.textContent = '✓ 휴대폰 인증 완료';
     status.style.color = 'var(--muted)';
     status.textContent = '';
     document.getElementById('btn-phone').disabled = false;
     const nm = document.querySelector('#step-2-worker input[placeholder="실명 입력"]');
     if (nm && !nm.value) nm.value = name;
 }
-
-// 모바일: 인증 후 이 페이지로 돌아오면(리다이렉트) 입력값을 복구하고 인증 단계를 완료로 표시
-(function resumeAfterRedirect() {
-  const q = new URLSearchParams(location.search);
-  const back = q.get('identityVerificationId');
-  if (!back) return;
-  let saved = null;
-  try { saved = JSON.parse(sessionStorage.getItem('ojob_idv') || 'null'); } catch (e) {}
-  history.replaceState(null, '', location.pathname + (saved?.type ? '?type=' + saved.type : ''));
-  if (!saved || saved.idvId !== back) return;
-  window.addEventListener('load', () => setTimeout(() => {
-    if (saved.type) selectType(saved.type);
-    currentStep = 1; showStep(1);
-    document.getElementById('idv-name').value = saved.name || '';
-    document.getElementById('phone-input').value = saved.phone || '';
-    if (q.get('code')) {
-      const st = document.getElementById('idv-status');
-      st.style.color = 'var(--a)'; st.textContent = q.get('message') || '인증이 완료되지 않았어요. 다시 시도해 주세요.';
-      return;
-    }
-    identity = { mode: PORTONE.mode, provider: 'inicis-unified', identityVerificationId: back, verified: false, serverChecked: false };
-    markIdentityDone(saved.name || '');
-  }, 400));
-})();
 
 // ── CHIPS / TAGS ──
 function toggleTag(el) { el.classList.toggle('on'); }
@@ -1225,6 +1195,21 @@ showStep(0);
 
   const app = initializeApp(firebaseConfig);
   const db = getFirestore(app);
+
+  // 휴대폰 문자 인증
+  const { getAuth, RecaptchaVerifier, signInWithPhoneNumber } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js");
+  const auth = getAuth(app);
+  auth.languageCode = 'ko';
+  let verifier = null, confirmation = null;
+  window.ojobSendCode = async (e164) => {
+    if (!verifier) verifier = new RecaptchaVerifier(auth, 'recaptcha-box', { size: 'invisible' });
+    confirmation = await signInWithPhoneNumber(auth, e164, verifier);
+  };
+  window.ojobConfirmCode = async (code) => {
+    if (!confirmation) throw new Error('no-code');
+    const cred = await confirmation.confirm(code);
+    return cred.user.uid;
+  };
 
   // 문서 ID 관리 (단계별 업데이트용)
   let currentDocId = null;
