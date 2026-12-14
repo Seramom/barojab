@@ -43,6 +43,14 @@ nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-con
 .job .t{font-weight:800;font-size:.92rem}
 .job .m{font-size:.78rem;color:var(--sub);margin-top:3px}
 .job .w{margin-left:auto;text-align:right;font-weight:800;color:var(--p);font-size:.9rem;white-space:nowrap}
+.job{cursor:pointer;flex-wrap:wrap}
+.job .more{display:none;flex-basis:100%;margin-top:10px;background:var(--misty);border-radius:12px;padding:12px 14px;font-size:.84rem;line-height:1.65;white-space:pre-line}
+.job.open .more{display:block}
+.job .acts{display:flex;gap:8px;margin-top:10px}
+.job .acts a,.job .acts button{flex:1;text-align:center;padding:10px;border-radius:10px;font-weight:800;font-size:.85rem;border:0;cursor:pointer}
+.job .acts .call{background:var(--p);color:#fff}.job .acts .sms{background:#fff;color:var(--p);border:1.5px solid var(--p)}
+.job .acts .close{background:#fff;color:#c0392b;border:1.5px solid #f3c2bd}
+.st-open{color:#1a9e6b;font-weight:800}.st-closed{color:var(--sub);font-weight:800}
 .kv{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px 12px;font-size:.85rem;margin-top:10px}
 .kv dt{color:var(--sub)}.kv dd{font-weight:700}
 .lock{position:relative;overflow:hidden}
@@ -148,7 +156,8 @@ nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-con
     </div>
 
     <div class="panel on" id="e-jobs">
-      <div class="card empty"><div class="ic">📝</div><b>올린 공고가 없어요</b><span>근무 날짜·시간·시급만 적으면 3분이면 올릴 수 있어요.<br/>공고 등록은 무료예요.</span>
+      <div class="card" id="e-joblist" style="display:none"></div>
+      <div class="card empty" id="e-jobempty"><div class="ic">📝</div><b>올린 공고가 없어요</b><span>근무 날짜·시간·시급만 적으면 3분이면 올릴 수 있어요.<br/>공고 등록은 무료예요.</span>
         <div style="margin-top:16px"><a class="btn" href="post-job.html">+ 공고 올리기</a></div></div>
     </div>
 
@@ -212,6 +221,12 @@ function km(a, b) {
   const h = Math.sin(dLat/2)**2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng/2)**2;
   return 2 * R * Math.asin(Math.sqrt(h));
 }
+function jobDetail(j) {
+  return [j.description && '📋 ' + j.description, j.headcount && '👥 모집 ' + j.headcount, j.dress && '👕 ' + j.dress,
+    (j.skills||[]).length && '✅ ' + j.skills.join(', '), j.transport && '🚗 ' + j.transport, j.perks && '🎁 ' + j.perks,
+    j.address && '📍 ' + j.address].filter(Boolean).map(esc).join('\n');
+}
+function toggleJob(el, ev) { if (ev.target.closest('.acts')) return; el.classList.toggle('open'); }
 function renderJobs() {
   const box = $('job-list');
   let list = jobs.map(j => ({ ...j, d: (myPos && j.lat != null) ? km(myPos, j) : null }));
@@ -225,9 +240,11 @@ function renderJobs() {
     return;
   }
   box.innerHTML = `<h3 style="margin-bottom:6px">공고 ${list.length}개</h3>` + list.map(j => `
-    <div class="job"><div class="ic">${JOB_ICON[Object.keys(JOB_ICON).find(k => (j.jobType||'').includes(k))] || '💼'}</div>
-      <div><div class="t">${esc(j.title)}</div><div class="m">${esc(j.storeName)}${j.d != null ? ' · ' + j.d.toFixed(1) + 'km' : ''}${j.date ? ' · ' + esc(j.date) : ''}${j.time ? ' ' + esc(j.time) : ''}</div></div>
-      <div class="w">${j.wage ? '시급 ' + Number(j.wage).toLocaleString() + '원' : ''}</div></div>`).join('');
+    <div class="job" onclick="toggleJob(this,event)"><div class="ic">${JOB_ICON[Object.keys(JOB_ICON).find(k => (j.jobType||'').includes(k))] || '💼'}</div>
+      <div><div class="t">${esc(j.title)}</div><div class="m">${esc(j.storeName)}${j.d != null ? ' · ' + j.d.toFixed(1) + 'km' : ''}${j.date ? ' · ' + esc(j.date) : ''}${j.start ? ' ' + esc(j.start) + '~' + esc(j.end) : ''}</div></div>
+      <div class="w">${j.wage ? '시급 ' + Number(j.wage).toLocaleString() + '원' : ''}</div>
+      <div class="more">${jobDetail(j)}${j.contact ? `<div class="acts"><a class="call" href="tel:${esc(j.contact.replace(/[^0-9]/g,''))}">📞 전화하기</a><a class="sms" href="sms:${esc(j.contact.replace(/[^0-9]/g,''))}">💬 문자하기</a></div>` : ''}</div></div>`).join('')
+    + '<p style="font-size:.75rem;color:var(--sub);margin-top:12px">공고를 누르면 자세한 내용과 연락처가 보여요. 채용과 급여는 사장님과 직접 진행해요.</p>';
 }
 function setKm(k) {
   maxKm = k;
@@ -268,12 +285,36 @@ function showWorker(a) {
   }));
   loadJobs();
 }
+async function loadMyJobs() {
+  try {
+    const r = await fetch('https://asia-northeast3-ojob-75ce8.cloudfunctions.net/employerJobs', { headers: { Authorization: 'Bearer ' + await window.ojobToken() } });
+    const list = r.ok ? (await r.json()).jobs || [] : [];
+    if (!list.length) return;
+    $('e-jobempty').style.display = 'none';
+    $('e-joblist').style.display = 'block';
+    $('e-joblist').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><h3>내 공고 ${list.length}개</h3><a class="btn" href="post-job.html">+ 공고 올리기</a></div>` + list.map(j => `
+      <div class="job" onclick="toggleJob(this,event)"><div class="ic">📝</div>
+        <div><div class="t">${esc(j.title)}</div><div class="m">${esc(j.date)} ${esc(j.start)}~${esc(j.end)} · <span class="${j.status === 'open' ? 'st-open">모집 중' : 'st-closed">마감'}</span>${j.lat == null ? ' · 위치 미확인' : ''}</div></div>
+        <div class="w">시급 ${Number(j.wage).toLocaleString()}원</div>
+        <div class="more">${jobDetail(j)}${j.contact ? '\n📞 ' + esc(j.contact) : ''}${j.status === 'open' ? `<div class="acts"><button class="close" onclick="closeJob('${esc(j.id)}', this)">모집 마감하기</button></div>` : ''}</div></div>`).join('');
+  } catch (e) {}
+}
+async function closeJob(id, btn) {
+  btn.disabled = true; btn.textContent = '마감 중…';
+  try {
+    const r = await fetch('https://asia-northeast3-ojob-75ce8.cloudfunctions.net/employerJobs', { method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await window.ojobToken() }, body: JSON.stringify({ action: 'close', id }) });
+    if (!r.ok) throw 0;
+    toast('공고를 마감했어요'); loadMyJobs();
+  } catch (e) { btn.disabled = false; btn.textContent = '모집 마감하기'; toast('마감하지 못했어요. 다시 시도해 주세요'); }
+}
 function showEmployer(a) {
   $('employer').style.display = 'block';
   $('e-name').textContent = a.storeName || a.name || '';
   $('e-sub').textContent = a.address ? '📍 ' + a.address : '';
   kv('e-kv', [['매장 이름', a.storeName], ['업종', a.bizType], ['주소', [a.address, a.addressDetail].filter(Boolean).join(' ')],
     ['대표자', a.name], ['사업자 확인', a.bizVerified ? '국세청 확인 완료' : '확인 대기'], ['가입 상태', a.status === '가입완료' ? '가입 완료' : '가입 진행 중']]);
+  loadMyJobs();
 }
 function showAccounts(list, phone) {
   $('loading').style.display = 'none';
@@ -301,6 +342,7 @@ async function logout() { if (window.ojobSignOut) await window.ojobSignOut(); lo
   window.ojobSignOut = () => signOut(auth);
   onAuthStateChanged(auth, async u => {
     if (!u) { location.replace('login.html?next=app'); return; }
+    window.ojobToken = () => u.getIdToken();
     try {
       const t = await u.getIdToken();
       const r = await fetch("https://asia-northeast3-ojob-75ce8.cloudfunctions.net/myAccount", { headers: { Authorization: "Bearer " + t } });
