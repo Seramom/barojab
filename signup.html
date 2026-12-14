@@ -342,6 +342,7 @@ body{word-break:keep-all;}
 </style>
 <!-- 포트원 SDK를 미리 불러와서, 버튼을 누르는 즉시 인증창이 열리게(팝업 차단 방지) -->
 <script src="https://cdn.portone.io/v2/browser-sdk.js" async></script>
+<script src="careers.js"></script>
 </head>
 <body>
 
@@ -631,22 +632,11 @@ body{word-break:keep-all;}
     <div class="step" id="step-5-worker">
       <div class="step-inner">
         <div class="step-icon">📋</div>
-        <div class="step-title">경력을 확인해요</div>
-        <div class="step-desc">본인이 작성한 경력과 자료로 확인된 경력은 구분해 표시돼요. 건너뛸 수 있어요.</div>
-        <div class="career-opts">
-          <div class="career-opt" onclick="selectCareer(this,'resume')">
-            <div class="co-icon">📄</div>
-            <div class="co-text"><div class="co-title">경력 자료 제출</div><div class="co-sub">관리자 확인 후 '경력 자료 확인'으로 표시돼요</div></div>
-            <div class="co-arrow">›</div>
-          </div>
-          <div class="career-opt" onclick="selectCareer(this,'manual')">
-            <div class="co-icon">✏️</div>
-            <div class="co-text"><div class="co-title">직접 입력</div><div class="co-sub">'본인 작성 경력'으로 표시돼요</div></div>
-            <div class="co-arrow">›</div>
-          </div>
-        </div>
+        <div class="step-title">일했던 곳을 적어 주세요</div>
+        <div class="step-desc">사장님이 공고 지원자를 볼 때 이 경력을 함께 봐요. 내 프로필에서 언제든 고칠 수 있어요.</div>
+        <div id="career-form"></div>
         <div class="or-divider">또는</div>
-        <button class="btn-back" onclick="nextStep()" style="color:var(--muted);">경력 없음 · 건너뛰기</button>
+        <button class="btn-back" onclick="skipCareer()" style="color:var(--muted);">경력 없음 · 건너뛰기</button>
       </div>
       <div class="btn-wrap">
         <button class="btn-next" onclick="nextStep()">다음으로</button>
@@ -802,6 +792,12 @@ async function nextStep() {
   if (currentStep < steps.length - 1) {
 
     // 단계별 데이터 수집 후 Firebase 업데이트
+    if (getSteps()[currentStep] === '5-worker' && !window._skipCareer) {
+      const v = careerForm.value();
+      if (!v) return;
+      window._careers = v;
+    }
+    window._skipCareer = false;
     if (window.updateFirebase && userType) {
       const stepData = collectStepData(currentStep);
       if (Object.keys(stepData).length > 0) {
@@ -862,7 +858,8 @@ function collectStepData(step) {
     data.addressDetail = document.querySelector('#step-4-employer input[placeholder="예: 2층, B동 101호"]')?.value || '';
     data.addressGuide = document.querySelector('#step-4-employer input[placeholder="예: 강남역 3번 출구에서 도보 5분"]')?.value || '';
   } else if (step === 5 && isWorker) {
-    data.careerMethod = document.querySelector('.career-opt.selected .co-title')?.textContent?.trim() || '';
+    data.careers = window._careers || [];
+    data.careerMethod = data.careers.length ? '직접 입력' : '없음';
   } else if (step === 6) {
     data.marketingConsent = !!document.querySelector('#' + (isWorker ? 't4' : 'e4') + '.checked');
     data.source = 'web-signup';
@@ -1083,6 +1080,8 @@ async function verifyBiz() {
 }
 
 // ── CAREER ──
+const careerForm = OJobCareer.mount(document.getElementById('career-form'), []);
+function skipCareer() { window._careers = []; window._skipCareer = true; nextStep(); }
 function selectCareer(el, type) {
   document.querySelectorAll('.career-opt').forEach(c => c.classList.remove('selected'));
   el.classList.add('selected');
@@ -1149,7 +1148,8 @@ function collectWorkerData() {
     jobTypes: jobTypes,
     availableDays: days,
     availableTimes: times,
-    careerMethod: careerEl?.textContent?.trim() || '',
+    careers: window._careers || [],
+    careerMethod: (window._careers || []).length ? '직접 입력' : '없음',
     source: 'web-signup',
     registeredAt: new Date().toISOString()
   };

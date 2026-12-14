@@ -68,6 +68,7 @@ nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-con
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:99px;font-size:.84rem;font-weight:600;z-index:50;white-space:nowrap}
 @media(max-width:480px){.wrap{padding:18px 14px 50px}.hello{font-size:1.2rem}.kv{grid-template-columns:84px minmax(0,1fr)}}
 </style>
+<script src="careers.js"></script>
 </head>
 <body>
 <nav>
@@ -128,8 +129,12 @@ nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-con
 
     <div class="panel" id="w-profile">
       <div class="card"><h3>내 프로필</h3><dl class="kv" id="w-kv"></dl></div>
-      <div class="card"><div class="row"><div><h3>내 경력</h3><p class="sub">일한 곳이 쌓이면 링크 하나로 보여줄 수 있어요.</p></div><a class="btn ghost" href="portfolio.html">포트폴리오 예시</a></div>
-        <div class="empty" style="padding:22px 0 6px"><div class="ic">🗂️</div><b>등록된 경력이 없어요</b><span>OJOb에서 일을 마치면 경력이 자동으로 쌓여요.</span></div></div>
+      <div class="card"><div class="row"><div><h3>내 경력</h3><p class="sub">사장님이 내 지원을 볼 때 함께 보는 경력이에요.</p></div><button class="btn ghost" id="career-edit-btn" onclick="editCareers()">경력 쓰기</button></div>
+        <div id="career-view"></div>
+        <div id="career-edit" style="display:none;margin-top:14px">
+          <div id="career-form"></div>
+          <div style="display:flex;gap:8px;margin-top:14px"><button class="btn" id="career-save" onclick="saveCareers()" style="flex:1">저장하기</button><button class="btn ghost" onclick="cancelCareers()" style="flex:1">취소</button></div>
+        </div></div>
     </div>
 
     <div class="panel" id="w-alert">
@@ -272,12 +277,41 @@ async function loadJobs() {
 
 function kv(el, rows) { $(el).innerHTML = rows.filter(r => r[1]).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join(''); }
 
+let myCareers = [], careerForm = null;
+function drawCareers() {
+  const v = $('career-view');
+  v.innerHTML = myCareers.length ? OJobCareer.render(myCareers)
+    : '<div class="empty" style="padding:22px 0 6px"><div class="ic">🗂️</div><b>아직 적은 경력이 없어요</b><span>일했던 가게와 기간을 적어 두면 공고에 지원할 때 사장님이 함께 봐요.</span><div style="margin-top:14px"><button class="btn" onclick="editCareers()">+ 경력 쓰기</button></div></div>';
+  $('career-edit-btn').textContent = myCareers.length ? '경력 고치기' : '경력 쓰기';
+}
+function editCareers() {
+  careerForm = OJobCareer.mount($('career-form'), myCareers.length ? myCareers : [{ place: '', role: '', start: '', end: '', current: false, desc: '' }]);
+  $('career-view').style.display = 'none'; $('career-edit').style.display = 'block'; $('career-edit-btn').style.display = 'none';
+}
+function cancelCareers() { $('career-view').style.display = 'block'; $('career-edit').style.display = 'none'; $('career-edit-btn').style.display = ''; }
+async function saveCareers() {
+  const list = careerForm.value(); if (!list) return;
+  const btn = $('career-save'); btn.disabled = true; btn.textContent = '저장 중…';
+  try {
+    const r = await fetch('https://asia-northeast3-ojob-75ce8.cloudfunctions.net/updateCareers', { method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await window.ojobToken() }, body: JSON.stringify({ careers: list }) });
+    const out = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(out.error || '저장하지 못했어요');
+    myCareers = out.careers || list; drawCareers(); drawProfile(); cancelCareers(); toast('경력을 저장했어요');
+  } catch (e) { $('career-form').querySelector('.oc-err').textContent = e.message + ' 잠시 후 다시 눌러 주세요.'; }
+  btn.disabled = false; btn.textContent = '저장하기';
+}
+function drawProfile() {
+  const a = window._me; a.careers = myCareers;
+  kv('w-kv', [['이름', a.name], ['관심 지역', (a.regions||[]).join(', ')], ['희망 직종', (a.jobTypes||[]).join(', ')],
+    ['가능 요일', (a.availableDays||[]).join(', ')], ['가능 시간', (a.availableTimes||[]).join(', ')], ['경력', (a.careers||[]).length ? a.careers.length + '곳' : '없음'], ['가입 상태', a.status === '가입완료' ? '가입 완료' : '가입 진행 중']]);
+}
 function showWorker(a) {
+  myCareers = a.careers || []; drawCareers();
   $('worker').style.display = 'block';
   $('w-name').textContent = a.name || '알바';
   $('w-sub').textContent = (a.regions || []).length ? '관심 지역 · ' + a.regions.join(', ') : '';
-  kv('w-kv', [['이름', a.name], ['관심 지역', (a.regions||[]).join(', ')], ['희망 직종', (a.jobTypes||[]).join(', ')],
-    ['가능 요일', (a.availableDays||[]).join(', ')], ['가능 시간', (a.availableTimes||[]).join(', ')], ['가입 상태', a.status === '가입완료' ? '가입 완료' : '가입 진행 중']]);
+  window._me = a; drawProfile();
   const types = (a.jobTypes || []).slice(0, 5);
   $('type-chips').innerHTML = types.length ? ['전체 직종', ...types].map((t, i) => `<button class="chip${i ? '' : ' on'}" data-t="${i ? esc(t) : ''}">${esc(t)}</button>`).join('') : '';
   $('type-chips').querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {

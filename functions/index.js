@@ -136,6 +136,7 @@ exports.myAccount = onRequest(
             regions: v.regions || [], jobTypes: v.jobTypes || [],
             availableDays: v.availableDays || [], availableTimes: v.availableTimes || [],
             careerMethod: v.careerMethod || "",
+            careers: Array.isArray(v.careers) ? v.careers : [],
             bizType: v.bizType || "", address: v.address || "", addressDetail: v.addressDetail || "",
             bizVerified: !!(v.bizCheck && v.bizCheck.status === "nts_ok"),
           });
@@ -247,5 +248,38 @@ exports.employerJobs = onRequest(
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
     });
     return res.json({ ok: true, id: ref.id, located: !!pos });
+  }
+);
+
+// 알바생 경력 저장 (가입을 마친 뒤 내 프로필에서 고칠 때). 본인 휴대폰으로 로그인한 경우만.
+exports.updateCareers = onRequest(
+  { region: "asia-northeast3", maxInstances: 5, timeoutSeconds: 15 },
+  async (req, res) => {
+    if (cors(req, res, "POST", "Authorization, Content-Type")) return;
+    if (req.method !== "POST") return res.status(405).json({ error: "지원하지 않는 요청이에요" });
+    const user = await authUser(req);
+    if (!user) return res.status(401).json({ error: "로그인이 필요해요" });
+    const list = (req.body && req.body.careers) || [];
+    if (!Array.isArray(list) || list.length > 20) return res.status(400).json({ error: "경력은 20개까지 적을 수 있어요" });
+    const ymRe = /^(19[7-9]\d|20\d{2})-(0[1-9]|1[0-2])$/;
+    const careers = [];
+    for (const c of list) {
+      const item = {
+        place: clip(c.place, 40), role: clip(c.role, 20), start: clip(c.start, 7),
+        end: c.current ? "" : clip(c.end, 7), current: !!c.current, desc: clip(c.desc, 300),
+      };
+      if (!item.place || !ymRe.test(item.start) || (!item.current && (!ymRe.test(item.end) || item.end < item.start))) {
+        return res.status(400).json({ error: "경력 내용을 다시 확인해 주세요" });
+      }
+      careers.push(item);
+    }
+    const workers = (await findAccountsByPhone(user.phone_number)).filter((a) => a.col === "workers");
+    if (!workers.length) return res.status(404).json({ error: "알바생으로 가입한 기록이 없어요" });
+    const db = admin.firestore();
+    await Promise.all(workers.map((w) => db.collection("workers").doc(w.id).update({
+      careers, careerMethod: careers.length ? "직접 입력" : "없음",
+      lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+    })));
+    return res.json({ ok: true, careers });
   }
 );
