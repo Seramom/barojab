@@ -18,7 +18,6 @@
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:image" content="https://ojob.co.kr/og-image.png"/>
 <link rel="icon" type="image/png" href="OJOb_app_icon_plum.png"/>
-<link rel="apple-touch-icon" href="OJOb_app_icon_plum.png"/>
 <style>
 :root{--p:#7A3BFF;--p2:#5820CC;--misty:#F4ECFF;--ink:#1E1B2E;--sub:#6B6390;--g:#22C58B;}
 *{margin:0;padding:0;box-sizing:border-box;}
@@ -80,7 +79,7 @@ nav.solid{box-shadow:0 1px 0 rgba(0,0,0,.06);}
 .chip.p{background:var(--misty);color:var(--p);}
 .big{font-size:3rem;font-weight:900;color:var(--p);letter-spacing:-.04em;line-height:1;}
 .big small{display:block;font-size:.78rem;color:var(--sub);font-weight:600;letter-spacing:0;margin-top:6px;}
-.demo{margin-top:16px;font-size:.68rem;color:#A79FC4;text-align:center;}
+.demo{margin-top:16px;font-size:.72rem;color:#A79FC4;text-align:center;}
 
 .btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:36px;}
 .btn-row .btn{margin-top:0;}
@@ -90,7 +89,7 @@ nav.solid{box-shadow:0 1px 0 rgba(0,0,0,.06);}
 .lnk{color:var(--p)!important;font-weight:700;}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--misty);border-radius:18px;padding:14px 6px;margin-bottom:8px;text-align:center;}
 .stats b{display:block;font-size:1.15rem;font-weight:900;color:var(--p);letter-spacing:-.02em;}
-.stats span{font-size:.68rem;color:var(--sub);}
+.stats span{font-size:.72rem;color:var(--sub);}
 .skills{display:flex;gap:6px;flex-wrap:wrap;padding-top:14px;border-top:1px solid #F0ECF8;}
 .skills span{font-size:.72rem;font-weight:700;padding:5px 10px;border-radius:999px;background:#F7F4FD;}
 .three{padding:120px 24px;text-align:center;}
@@ -133,14 +132,26 @@ footer a{color:rgba(255,255,255,.7);}
   footer{padding:28px 24px;flex-direction:column;align-items:flex-start;}
 }
 </style>
+<style id="ojob-base">::selection{background:#E2D4FF;color:#1E1B2E}:focus-visible{outline:2px solid #7A3BFF;outline-offset:2px;border-radius:6px}a,button,[onclick],label,summary{-webkit-tap-highlight-color:transparent}input,textarea{caret-color:#7A3BFF}@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}</style>
+<link rel="manifest" href="/manifest.json"/>
+<meta name="theme-color" content="#7414EF"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="OJOb"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"/>
 </head>
 <body>
 
 <nav id="nav">
   <a href="/" class="logo"><img src="OJOb_logo.png" alt="OJOb"/></a>
-  <div class="r">
+  <div class="r" id="nav-out">
     <a href="login.html" class="login">로그인</a>
     <a href="signup.html" class="join">회원가입</a>
+  </div>
+  <div class="r" id="nav-in" style="display:none">
+    <a href="#" class="login" id="nav-logout">로그아웃</a>
+    <a href="app.html" class="join">내 홈</a>
   </div>
 </nav>
 
@@ -238,6 +249,30 @@ const nav=document.getElementById('nav');
 addEventListener('scroll',()=>nav.classList.toggle('solid',scrollY>10));
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('on')}),{threshold:.15});
 document.querySelectorAll('.rv').forEach(el=>io.observe(el));
+// 로그인 상태면 상단을 "내 홈/로그아웃"으로, 가입 버튼은 내 홈으로
+const signupLinks=[...document.querySelectorAll('a[href^="signup.html"]')].map(a=>[a,a.getAttribute('href')]);
+window.ojobShowAuth=function(on){
+  document.getElementById('nav-out').style.display=on?'none':'';
+  document.getElementById('nav-in').style.display=on?'':'none';
+  signupLinks.forEach(([a,h])=>a.setAttribute('href',on?'app.html':h));
+  try{on?localStorage.setItem('ojob_in','1'):localStorage.removeItem('ojob_in');}catch(e){}
+};
+try{if(localStorage.getItem('ojob_in')==='1'){document.documentElement.style.visibility='hidden';setTimeout(()=>{document.documentElement.style.visibility='';},3000);}}catch(e){}
 </script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  const auth = getAuth(initializeApp({
+    apiKey: "AIzaSyCvoY7a5higrhCpDussWMHBqIbXvbHBwuQ",
+    authDomain: "ojob-75ce8.firebaseapp.com",
+    projectId: "ojob-75ce8",
+    storageBucket: "ojob-75ce8.firebasestorage.app",
+    messagingSenderId: "862980916981",
+    appId: "1:862980916981:web:6594716e3d7818911727bc"
+  }));
+  onAuthStateChanged(auth, u => { if (u) { try{localStorage.setItem('ojob_in','1');}catch(e){} location.replace('app.html'); return; } window.ojobShowAuth(false); document.documentElement.style.visibility=''; });
+  document.getElementById('nav-logout').onclick = async e => { e.preventDefault(); await signOut(auth); window.ojobShowAuth(false); };
+</script>
+<script src="/pwa.js" defer data-banner></script>
 </body>
 </html>

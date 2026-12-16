@@ -5,9 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>내 홈 · OJOb</title>
 <link rel="icon" type="image/png" href="OJOb_app_icon_plum.png"/>
-<link rel="apple-touch-icon" href="OJOb_app_icon_plum.png"/>
 <style>
-:root{--p:#7A3BFF;--p2:#5820CC;--misty:#F4ECFF;--lilac:#E2D4FF;--ink:#1E1B2E;--sub:#6B6390;--muted:#9A93B5;--g:#22C58B;--a:#FF5C8A;--bg:#F7F5FC;--line:#ECE7F7;}
+:root{--p:#7A3BFF;--p2:#5820CC;--misty:#F4ECFF;--lilac:#E2D4FF;--ink:#1E1B2E;--sub:#6B6390;--muted:#6E60A0;--g:#22C58B;--a:#FF5C8A;--bg:#F7F5FC;--line:#ECE7F7;}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Apple SD Gothic Neo','Noto Sans KR',sans-serif;color:var(--ink);background:var(--bg);word-break:keep-all;-webkit-font-smoothing:antialiased}
 a{color:inherit}
@@ -58,7 +57,8 @@ nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-con
 .lock .over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.85));text-align:center;padding:16px}
 .lock .over b{font-size:.92rem}
 .lock .over span{font-size:.78rem;color:var(--sub)}
-.pbadge{font-size:.7rem;font-weight:800;padding:3px 9px;border-radius:99px;background:linear-gradient(90deg,#7A3BFF,#B15CFF);color:#fff}
+.lock .over .pbadge{font-size:.7rem;color:#fff}
+.pbadge{font-size:.7rem;font-weight:800;padding:3px 9px;border-radius:99px;background:linear-gradient(90deg,#7A3BFF,#5820CC);color:#fff}
 .toggle{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line);font-size:.88rem}
 .toggle:first-of-type{border-top:0}
 .sw{width:44px;height:26px;border-radius:99px;background:var(--line);position:relative;border:0;cursor:pointer}
@@ -70,10 +70,18 @@ nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-con
 </style>
 <script src="careers.js"></script>
 <script src="photos.js"></script>
+<style id="ojob-base">::selection{background:#E2D4FF;color:#1E1B2E}:focus-visible{outline:2px solid #7A3BFF;outline-offset:2px;border-radius:6px}a,button,[onclick],label,summary{-webkit-tap-highlight-color:transparent}input,textarea{caret-color:#7A3BFF}@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}</style>
+<link rel="manifest" href="/manifest.json"/>
+<meta name="theme-color" content="#7414EF"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="OJOb"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"/>
 </head>
 <body>
 <nav>
-  <a href="index.html" class="nav-logo"><img src="OJOb_logo.png" alt="OJOb"/></a>
+  <a href="app.html" class="nav-logo"><img src="OJOb_logo.png" alt="OJOb"/></a>
   <div class="nav-r"><span id="nav-phone"></span><button onclick="logout()">로그아웃</button></div>
 </nav>
 
@@ -389,7 +397,7 @@ function editBasic() {
   box.innerHTML = field('이름', `<input id="eb-name" style="${inputCss}" maxlength="20" value="${esc(a.name)}"/>`)
     + field('희망 지역 (쉼표로 구분, 5곳까지)', `<input id="eb-regions" style="${inputCss}" value="${esc((a.regions || []).join(', '))}" placeholder="예: 마포구, 서대문구"/>`)
     + field('희망 직종', chipRow('jobs', JOB_TYPES, a.jobTypes || [])) + field('요일', chipRow('days', DAYS, a.availableDays || [])) + field('시간대', chipRow('times', TIMES, a.availableTimes || []))
-    + `<div class="oc-err" id="eb-err" style="color:#FF5C8A;font-weight:700;font-size:.82rem;min-height:1em"></div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn" style="flex:1" onclick="saveBasic(this)">저장하기</button><button class="btn ghost" style="flex:1" onclick="$('w-basic').style.display='none';$('w-basic-btn').style.display=''">취소</button></div>`;
+    + `<div class="oc-err" id="eb-err" style="color:#D42A64;font-weight:700;font-size:.82rem;min-height:1em"></div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn" style="flex:1" onclick="saveBasic(this)">저장하기</button><button class="btn ghost" style="flex:1" onclick="$('w-basic').style.display='none';$('w-basic-btn').style.display=''">취소</button></div>`;
   wireChips(box); box.style.display = 'block'; $('w-basic-btn').style.display = 'none';
 }
 async function saveBasic(btn) {
@@ -419,7 +427,7 @@ function editStore() {
     + field('상세 주소', `<input id="es-detail" style="${inputCss}" maxlength="40" value="${esc(a.addressDetail)}"/>`)
     + field('찾아오는 방법', `<input id="es-guide" style="${inputCss}" maxlength="60" value="${esc(a.addressGuide)}"/>`)
     + field('평균 상시 직원 수', chipRow('emp', EMP_N, [a.employeeCount || '']))
-    + `<div id="es-err" style="color:#FF5C8A;font-weight:700;font-size:.82rem;min-height:1em"></div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn" style="flex:1" onclick="saveStore(this)">저장하기</button><button class="btn ghost" style="flex:1" onclick="$('e-storeform').style.display='none';$('e-store-btn').style.display=''">취소</button></div>`;
+    + `<div id="es-err" style="color:#D42A64;font-weight:700;font-size:.82rem;min-height:1em"></div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn" style="flex:1" onclick="saveStore(this)">저장하기</button><button class="btn ghost" style="flex:1" onclick="$('e-storeform').style.display='none';$('e-store-btn').style.display=''">취소</button></div>`;
   wireChips(box, ['biz', 'emp']); box.style.display = 'block'; $('e-store-btn').style.display = 'none';
   $('es-addr').onclick = async () => {
     try { await loadPostcode(); } catch (e) { $('es-err').textContent = e.message; return; }
@@ -460,7 +468,7 @@ function openWithdraw() {
     m.style.cssText = 'position:fixed;inset:0;background:rgba(20,10,40,.5);display:flex;align-items:center;justify-content:center;z-index:999;padding:20px';
     m.innerHTML = `<div class="card" style="max-width:380px;width:100%;margin:0"><h3>정말 탈퇴할까요?</h3>
       <p class="sub" style="margin:8px 0 12px;line-height:1.6">가입 정보, 경력, 사진, 올린 공고, 지원 기록이 모두 바로 지워지고 되돌릴 수 없어요.<br/>계속하려면 아래에 <b>탈퇴</b>라고 입력해 주세요.</p>
-      <input id="wd-in" style="${inputCss}" placeholder="탈퇴"/><div id="wd-err" style="color:#FF5C8A;font-weight:700;font-size:.82rem;min-height:1.2em;margin-top:6px"></div>
+      <input id="wd-in" style="${inputCss}" placeholder="탈퇴"/><div id="wd-err" style="color:#D42A64;font-weight:700;font-size:.82rem;min-height:1.2em;margin-top:6px"></div>
       <div style="display:flex;gap:8px;margin-top:8px"><button class="btn ghost" style="flex:1" onclick="$('wd-modal').remove()">취소</button><button class="btn" id="wd-go" style="flex:1;background:#c0392b" onclick="doWithdraw()">탈퇴하기</button></div></div>`;
     document.body.appendChild(m);
   }
@@ -572,9 +580,10 @@ async function logout() { if (window.ojobSignOut) await window.ojobSignOut(); lo
     appId: "1:862980916981:web:6594716e3d7818911727bc"
   });
   const auth = getAuth(app);
-  window.ojobSignOut = () => signOut(auth);
+  window.ojobSignOut = () => { try{localStorage.removeItem('ojob_in');}catch(e){} return signOut(auth); };
   onAuthStateChanged(auth, async u => {
-    if (!u) { location.replace('login.html?next=app'); return; }
+    if (!u) { try{localStorage.removeItem('ojob_in');}catch(e){} location.replace('login.html?next=app'); return; }
+    try{localStorage.setItem('ojob_in','1');}catch(e){}
     window.ojobToken = () => u.getIdToken();
     try {
       const t = await u.getIdToken();
@@ -583,5 +592,6 @@ async function logout() { if (window.ojobSignOut) await window.ojobSignOut(); lo
     } catch (e) { showAccounts(null, u.phoneNumber); }
   });
 </script>
+<script src="/pwa.js" defer data-banner></script>
 </body>
 </html>

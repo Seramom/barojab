@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>OJOb — 로그인</title>
 <style>
-:root{--p:#7A3BFF;--p2:#5820CC;--lilac:#D8B4FC;--misty:#F4ECFF;--charcoal:#1E1B2E;--cloud:#F7F7FA;--txt:#1E1B2E;--txt-sub:#3A3060;--muted:#8878B8;--border:rgba(122,59,255,0.12);--g:#22C58B;--error:#FF5C8A;}
+:root{--p:#7A3BFF;--p2:#5820CC;--lilac:#D8B4FC;--misty:#F4ECFF;--charcoal:#1E1B2E;--cloud:#F7F7FA;--txt:#1E1B2E;--txt-sub:#3A3060;--muted:#6E60A0;--border:rgba(122,59,255,0.12);--g:#22C58B;--error:#FF5C8A;}
 *{margin:0;padding:0;box-sizing:border-box;}
 body{font-family:'Apple SD Gothic Neo','Noto Sans KR',sans-serif;background:var(--cloud);color:var(--txt);min-height:100vh;display:flex;flex-direction:column;}
 nav{display:flex;align-items:center;justify-content:space-between;padding:16px 32px;background:#fff;border-bottom:1px solid var(--border);}
@@ -75,6 +75,14 @@ main{flex:1;display:flex;align-items:center;justify-content:center;padding:40px 
 }
 body{word-break:keep-all;}
 </style>
+<style id="ojob-base">::selection{background:#E2D4FF;color:#1E1B2E}:focus-visible{outline:2px solid #7A3BFF;outline-offset:2px;border-radius:6px}a,button,[onclick],label,summary{-webkit-tap-highlight-color:transparent}input,textarea{caret-color:#7A3BFF}@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}</style>
+<link rel="manifest" href="/manifest.json"/>
+<meta name="theme-color" content="#7414EF"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="OJOb"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"/>
 </head>
 <body>
 <nav>
@@ -136,7 +144,7 @@ function formatPhone(input) {
   else if (v.length > 7) v = v.slice(0,3)+'-'+v.slice(3,7)+'-'+v.slice(7,11);
   input.value = v;
 }
-const msg = (t, err) => { const m = document.getElementById('msg'); m.textContent = t || ''; m.style.color = err ? 'var(--a, #FF5C8A)' : 'var(--muted)'; };
+const msg = (t, err) => { const m = document.getElementById('msg'); m.textContent = t || ''; m.style.color = err ? '#D42A64' : 'var(--muted)'; };
 let timer;
 async function sendCode() {
   const raw = document.getElementById('phone').value.replace(/\D/g,'');
@@ -213,5 +221,6 @@ async function logout() { if (window.ojobSignOut) await window.ojobSignOut(); lo
   onAuthStateChanged(auth, u => { if (u) location.replace(new URLSearchParams(location.search).get('next') === 'post-job' ? 'post-job.html' : 'app.html'); });
 
 </script>
+<script src="/pwa.js" defer></script>
 </body>
 </html>

@@ -2,7 +2,7 @@
 <html lang="ko"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>개인정보 처리방침 · OJOb</title><link rel="icon" href="OJOb_app_icon_plum.png"/>
 <style>
-:root{--p:#7A3BFF;--txt:#1E1B2E;--sub:#3A3060;--muted:#8878B8;--line:rgba(122,59,255,.12);--cloud:#F7F7FA;--misty:#F4ECFF}
+:root{--p:#7A3BFF;--txt:#1E1B2E;--sub:#3A3060;--muted:#6E60A0;--line:rgba(122,59,255,.12);--cloud:#F7F7FA;--misty:#F4ECFF}
 *{box-sizing:border-box}body{margin:0;font-family:'Apple SD Gothic Neo','Noto Sans KR',sans-serif;background:var(--cloud);color:var(--txt);line-height:1.75;word-break:keep-all}
 nav{background:#fff;border-bottom:1px solid var(--line);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0}
 nav img{height:28px}nav a{color:var(--muted);font-size:.85rem;text-decoration:none;font-weight:700}
@@ -12,7 +12,15 @@ h1{font-size:1.45rem;margin:0 0 4px}h2{font-size:1.08rem;margin:26px 0 6px;scrol
 p,li{font-size:.9rem;color:var(--sub)}ol,ul{padding-left:20px}.date{color:var(--muted);font-size:.82rem}
 table{width:100%;border-collapse:collapse;font-size:.84rem;margin:8px 0;display:block;overflow-x:auto}th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top;min-width:110px}th{background:var(--misty)}
 .toc a{display:inline-block;margin:0 10px 6px 0;color:var(--p);font-weight:700;font-size:.85rem;text-decoration:none}
-</style></head><body>
+</style><style id="ojob-base">::selection{background:#E2D4FF;color:#1E1B2E}:focus-visible{outline:2px solid #7A3BFF;outline-offset:2px;border-radius:6px}a,button,[onclick],label,summary{-webkit-tap-highlight-color:transparent}input,textarea{caret-color:#7A3BFF}@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}</style>
+<link rel="manifest" href="/manifest.json"/>
+<meta name="theme-color" content="#7414EF"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="OJOb"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"/>
+</head><body>
 <nav><a href="index.html"><img src="OJOb_logo.png" alt="OJOb"/></a><a href="javascript:history.length>1?history.back():location.href='index.html'">← 돌아가기</a></nav>
 <main>
 <div class="doc">
@@ -41,4 +49,5 @@ table{width:100%;border-collapse:collapse;font-size:.84rem;margin:8px 0;display:
 <h2>8. 개인정보 보호책임자</h2><p>성명: 이승아(대표) · 이메일: sara.lee@seedarchive.io</p>
 <p>개인정보 침해 신고·상담: 개인정보침해신고센터(privacy.kisa.or.kr, 국번 없이 118), 개인정보분쟁조정위원회(kopico.go.kr, 1833-6972), 대검찰청(spo.go.kr, 1301), 경찰청(ecrm.police.go.kr, 182)</p>
 <h2>9. 변경</h2><p>이 방침이 바뀌면 시행 7일 전부터 서비스에 알립니다.</p>
-</div></main></body></html>
+</div></main><script src="/pwa.js" defer></script>
+</body></html>
