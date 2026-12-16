@@ -419,10 +419,84 @@ exports.deleteAccount = onRequest(
     const appsW = await db.collection("applications").where("workerUid", "==", user.uid).get();
     const appsE = await db.collection("applications").where("ownerUid", "==", user.uid).get();
     [...jobs.docs, ...appsW.docs, ...appsE.docs].forEach((d) => refs.push(d.ref));
+    const kakao = await db.collection("kakaoLinks").where("uid", "==", user.uid).get();
+    kakao.docs.forEach((d) => refs.push(d.ref));
     for (let i = 0; i < refs.length; i += 400) {
       const batch = db.batch(); refs.slice(i, i + 400).forEach((r) => batch.delete(r)); await batch.commit();
     }
     try { await admin.auth().deleteUser(user.uid); } catch (e) { console.error("auth delete", e); }
     return res.json({ ok: true, deleted: refs.length });
+  }
+);
+
+// ───────── 카카오 로그인 ─────────
+// 카카오 REST API 키는 로그인 주소에 그대로 노출되는 공개 식별값이고,
+// 비밀값(클라이언트 시크릿)은 Secret Manager의 KAKAO_SECRET로만 읽어요.
+const KAKAO_SECRET = defineSecret("KAKAO_SECRET");
+const KAKAO_REST_KEY = "9408afdb7506bdc3f8e4a28e8c203d86";
+const KAKAO_REDIRECT = "https://ojob.co.kr/login.html";
+const crypto = require("crypto");
+
+async function kakaoUserId(code) {
+  const body = new URLSearchParams({
+    grant_type: "authorization_code", client_id: KAKAO_REST_KEY, redirect_uri: KAKAO_REDIRECT,
+    code, client_secret: KAKAO_SECRET.value(),
+  });
+  const t = await fetch("https://kauth.kakao.com/oauth/token", {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded;charset=utf-8" }, body,
+  });
+  const tj = await t.json().catch(() => ({}));
+  if (!t.ok || !tj.access_token) { console.error("kakao token", t.status, tj.error, tj.error_code); return null; }
+  const me = await fetch("https://kapi.kakao.com/v2/user/me", { headers: { Authorization: "Bearer " + tj.access_token } });
+  const mj = await me.json().catch(() => ({}));
+  return me.ok && mj.id ? String(mj.id) : null;
+}
+
+// 카카오로 돌아온 code를 확인해, 연결된 OJOb 계정이 있으면 바로 로그인 토큰을 줘요.
+// 처음이면 10분짜리 연결표(ticket)를 주고, 화면에서 휴대폰 인증을 한 번 받아 연결해요.
+exports.kakaoLogin = onRequest(
+  { region: "asia-northeast3", maxInstances: 5, timeoutSeconds: 20, secrets: [KAKAO_SECRET] },
+  async (req, res) => {
+    if (cors(req, res, "POST", "Content-Type")) return;
+    if (req.method !== "POST") return res.status(405).json({ error: "지원하지 않는 요청이에요" });
+    const code = String((req.body && req.body.code) || "");
+    if (!/^[\w-]{10,}$/.test(code)) return res.status(400).json({ error: "카카오 로그인 정보가 올바르지 않아요" });
+    const kid = await kakaoUserId(code);
+    if (!kid) return res.status(400).json({ error: "카카오 로그인을 확인하지 못했어요. 다시 시도해 주세요." });
+    const db = admin.firestore();
+    const link = await db.collection("kakaoLinks").doc(kid).get();
+    if (link.exists) {
+      const uid = link.data().uid;
+      try {
+        await admin.auth().getUser(uid);
+        return res.json({ token: await admin.auth().createCustomToken(uid, { via: "kakao" }) });
+      } catch (e) {
+        if (e && e.code === "auth/user-not-found") await link.ref.delete();
+        else { console.error("custom token", e); return res.status(500).json({ error: "잠시 후 다시 시도해 주세요" }); }
+      }
+    }
+    const ticket = crypto.randomBytes(24).toString("hex");
+    await db.collection("kakaoPending").doc(ticket).set({ kakaoId: kid, exp: Date.now() + 10 * 60e3 });
+    return res.json({ needLink: true, ticket });
+  }
+);
+
+// 휴대폰 인증으로 로그인한 직후, 연결표의 카카오 계정을 이 OJOb 계정에 연결해요.
+exports.kakaoLink = onRequest(
+  { region: "asia-northeast3", maxInstances: 3, timeoutSeconds: 15 },
+  async (req, res) => {
+    if (cors(req, res, "POST", "Authorization, Content-Type")) return;
+    if (req.method !== "POST") return res.status(405).json({ error: "지원하지 않는 요청이에요" });
+    const user = await authUser(req);
+    if (!user || !user.phone_number) return res.status(401).json({ error: "휴대폰 인증이 필요해요" });
+    const ticket = String((req.body && req.body.ticket) || "");
+    if (!/^[0-9a-f]{48}$/.test(ticket)) return res.status(400).json({ error: "연결 정보가 올바르지 않아요" });
+    const db = admin.firestore();
+    const pref = db.collection("kakaoPending").doc(ticket);
+    const p = await pref.get();
+    if (!p.exists || p.data().exp < Date.now()) { if (p.exists) await pref.delete(); return res.status(410).json({ error: "시간이 지났어요. 카카오 로그인을 다시 눌러 주세요." }); }
+    await db.collection("kakaoLinks").doc(p.data().kakaoId).set({ uid: user.uid, linkedAt: admin.firestore.FieldValue.serverTimestamp() });
+    await pref.delete();
+    return res.json({ ok: true });
   }
 );

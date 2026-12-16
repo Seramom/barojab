@@ -26,12 +26,26 @@ else
 fi
 gcloud secrets add-iam-policy-binding GEO_KEY --member="serviceAccount:$SA" --role=roles/secretmanager.secretAccessor --quiet >/dev/null
 
+echo "▶ 2-1 카카오 로그인 준비"
+gcloud services enable iamcredentials.googleapis.com --quiet
+# 카카오 로그인 토큰을 만들 수 있게 서버 계정에 서명 권한을 줘요
+gcloud iam service-accounts add-iam-policy-binding "$SA" --member="serviceAccount:$SA" --role=roles/iam.serviceAccountTokenCreator --quiet >/dev/null
+if ! gcloud secrets describe KAKAO_SECRET >/dev/null 2>&1; then
+  echo "  카카오 개발자 사이트 > 앱 > 플랫폼 키 > REST API 키 > 클라이언트 시크릿 '코드'를 붙여넣고 Enter (화면엔 안 보여요):"
+  read -rs KS; echo
+  [ -n "$KS" ] || { echo "  ✗ 비어 있어요. 다시 실행해 주세요."; exit 1; }
+  printf %s "$KS" | gcloud secrets create KAKAO_SECRET --data-file=- --replication-policy=automatic >/dev/null
+  unset KS
+fi
+gcloud secrets add-iam-policy-binding KAKAO_SECRET --member="serviceAccount:$SA" --role=roles/secretmanager.secretAccessor --quiet >/dev/null
+
 RT=$(gcloud functions runtimes list --region="$REGION" --format="value(name)" 2>/dev/null | grep '^nodejs' | sort -V | tail -1)
 echo "▶ 3/4 함수 배포 중 (런타임 $RT) — 몇 분 걸려요"
 common=(--gen2 --region="$REGION" --runtime="$RT" --source=. --trigger-http --allow-unauthenticated --max-instances=5 --quiet)
-for f in myAccount listJobs updateProfile applyJob phoneStatus deleteAccount; do
+for f in myAccount listJobs updateProfile applyJob phoneStatus deleteAccount kakaoLink; do
   gcloud functions deploy "$f" --entry-point="$f" "${common[@]}" >/dev/null && echo "  ✓ $f"
 done
+gcloud functions deploy kakaoLogin --entry-point=kakaoLogin --set-secrets=KAKAO_SECRET=KAKAO_SECRET:latest "${common[@]}" >/dev/null && echo "  ✓ kakaoLogin"
 gcloud functions deploy employerJobs --entry-point=employerJobs --set-secrets=GEO_KEY=GEO_KEY:latest "${common[@]}" >/dev/null && echo "  ✓ employerJobs"
 
 echo "▶ 4/4 확인"
