@@ -11,7 +11,7 @@ Image.fromarray((np.random.rand(3024, 4032, 3) * 255).astype('uint8')).save(o + 
 Image.new('RGB', (1200, 800), (90, 140, 200)).save(o + '/shop.png')
 PY
 fail=0
-for t in block_test signup_test jobs_test home_test pwa_test; do
+for t in block_test signup_test jobs_test home_test pwa_test kakao_test; do
   echo "=== $t"
   timeout 900 python3 -W ignore $t.py 2>&1 | tail -12 | tee "$QA_OUT/$t.log"
   grep -q "ALL PASS" "$QA_OUT/$t.log" || fail=1
