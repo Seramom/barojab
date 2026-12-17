@@ -28,11 +28,12 @@ h1,h2,h3,.dk{text-wrap:balance;}
 p{text-wrap:pretty;}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
 a{text-decoration:none;color:inherit;}
-nav{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;justify-content:space-between;align-items:center;padding:var(--s3) max(var(--s7),calc((100% - var(--col))/2));background:rgba(255,255,255,.95);backdrop-filter:blur(12px);transition:box-shadow .3s;}
+nav{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;justify-content:space-between;align-items:center;padding:var(--s3) max(var(--s7),calc((100% - var(--col))/2));background:rgba(255,255,255,.95);backdrop-filter:blur(12px);transition:box-shadow 200ms ease;}
 nav.solid{background:rgba(255,255,255,.95);box-shadow:0 1px 0 rgba(0,0,0,.06);}
 nav .logo img{height:36px;display:block;}
 nav .r{display:flex;gap:var(--s2);align-items:center;}
-nav .r a{font-size:.9375rem;font-weight:600;padding:var(--s2) var(--s4);border-radius:999px;color:var(--ink);}
+nav .r a{font-size:.9375rem;font-weight:600;padding:var(--s2) var(--s4);border-radius:999px;color:var(--ink);transition:var(--press),var(--tint);}
+@media(hover:hover) and (pointer:fine){nav .r a.login:hover{background:var(--paper);}nav .r a.join:hover{background:var(--p2);}}
 nav .r a.join{background:var(--p);color:#fff;}
 nav.solid{box-shadow:0 1px 0 rgba(0,0,0,.06);}
 
@@ -42,8 +43,10 @@ nav.solid{box-shadow:0 1px 0 rgba(0,0,0,.06);}
 .hero h1 .a{color:var(--p);}
 .hero p{margin-top:22px;font-size:clamp(1rem,2vw,1.25rem);color:var(--sub);}
 .doors{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4);width:100%;max-width:var(--col);text-align:left;}
-.door{display:flex;flex-direction:column;border-radius:28px;padding:var(--s7);min-height:320px;transition:transform .25s,box-shadow .25s;position:relative;z-index:1;}
-.door:hover{transform:translateY(-6px);}
+.door{display:flex;flex-direction:column;border-radius:28px;padding:var(--s7);min-height:320px;transition:var(--press),box-shadow 250ms var(--ease-out),border-color 200ms ease;position:relative;z-index:1;}
+@media(hover:hover) and (pointer:fine){.d1:hover{border-color:#D6CCF0;box-shadow:0 1px 2px rgba(30,27,46,.04),0 18px 40px -14px rgba(30,27,46,.2);}.d2:hover{box-shadow:0 1px 2px rgba(30,27,46,.06),0 18px 40px -14px rgba(30,27,46,.36);}.door:hover .ar{transform:translateX(3px);}}
+.ar{transition:transform 200ms var(--ease-out);}
+
 .door .dk{font-size:clamp(2rem,4.2vw,3.25rem);font-weight:700;letter-spacing:-.035em;line-height:1.18;}
 .door .dp{margin-top:var(--s4);font-size:clamp(1.0625rem,1.6vw,1.25rem);font-weight:500;line-height:1.55;}
 .door .dgo{margin-top:auto;padding-top:var(--s6);font-weight:600;font-size:1rem;display:inline-flex;align-items:center;gap:var(--s2);}
@@ -54,8 +57,9 @@ nav.solid{box-shadow:0 1px 0 rgba(0,0,0,.06);}
 .d2{background:var(--p);color:#fff;box-shadow:0 1px 2px rgba(30,27,46,.06),0 12px 32px -12px rgba(30,27,46,.28);}
 .d2 .dp{color:#F1EAFF;}
 .btns{display:flex;gap:var(--s3);justify-content:center;margin-top:var(--s7);flex-wrap:wrap;}
-.btn{display:inline-block;padding:var(--s4) var(--s6);border-radius:999px;font-weight:600;font-size:1rem;line-height:1.25;transition:transform .2s;}
-.btn:hover{transform:translateY(-2px);}
+.btn{display:inline-block;padding:var(--s4) var(--s6);border-radius:999px;font-weight:600;font-size:1rem;line-height:1.25;transition:var(--press),var(--tint);}
+@media(hover:hover) and (pointer:fine){.btn.p:hover{background:var(--p2);}.btn.ghost:hover{box-shadow:inset 0 0 0 1px #CFC9DB;}.btn.w:hover{background:#F1EAFF;}.btn.o:hover{border-color:rgba(255,255,255,.7);}}
+
 .btn.w{background:#fff;color:var(--p);}
 .btn.o{border:2px solid var(--p);color:var(--p);}
 .cta .btn.o{border:2px solid rgba(255,255,255,.35);color:#fff;}
@@ -86,8 +90,8 @@ nav.solid{box-shadow:0 1px 0 rgba(0,0,0,.06);}
 .btn-row{display:flex;gap:var(--s3);flex-wrap:wrap;margin-top:var(--s6);}
 .btn-row .btn{margin-top:0;}
 .btn.ghost{background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);}
-.phone.pf{display:block;text-align:left;color:var(--ink);transition:transform .25s;}
-.phone.pf:hover{transform:translateY(-6px);}
+.phone.pf{display:block;text-align:left;color:var(--ink);transition:var(--press);}
+
 .lnk{color:var(--p-ink)!important;font-weight:600;}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:var(--s4);padding:var(--s3) var(--s1);margin-bottom:var(--s2);text-align:center;}
 .stats b{display:block;font-size:1.125rem;font-weight:700;color:var(--ink);letter-spacing:-.02em;font-variant-numeric:tabular-nums;}
@@ -111,8 +115,24 @@ footer .ic{height:44px;border-radius:12px;display:block;margin-bottom:10px;}
 footer .sa{height:22px;opacity:.45;filter:brightness(10);display:block;margin-top:8px;}
 footer a{color:#DCD7E8;text-decoration:underline;text-decoration-color:rgba(220,215,232,.35);text-underline-offset:3px;}
 
-html.rv-ready .rv:not(.on){opacity:0;transform:translateY(16px);}
-.rv{transition:opacity .6s cubic-bezier(.23,1,.32,1),transform .6s cubic-bezier(.23,1,.32,1);}
+html.rv-ready .rv:not(.on){opacity:0;transform:translateY(var(--rv-y,12px));}
+.rv{transition:opacity 550ms var(--ease-out) var(--rv-d,0ms),transform 550ms var(--ease-out) var(--rv-d,0ms);}
+/* 첫 화면: 로고는 제자리에서 나타나고(장식), 두 문이 이어서 올라옴(리드) */
+.hero-logo.rv{--rv-y:0px;}
+.door.d1.rv{--rv-y:20px;--rv-d:90ms;}
+.door.d2.rv{--rv-y:20px;--rv-d:190ms;}
+/* 기능 소개: 글이 먼저, 앱 화면이 짧게 따라옴 */
+.feat .txt.rv{--rv-y:16px;}
+.feat .txt+.rv{--rv-y:24px;--rv-d:110ms;}
+/* 세 가지 특징: 제목 한 번, 항목은 줄어드는 간격으로 */
+.three h2.rv{--rv-y:10px;}
+.tile.rv:nth-child(1){--rv-y:12px;--rv-d:40ms;}
+.tile.rv:nth-child(2){--rv-y:10px;--rv-d:110ms;}
+.tile.rv:nth-child(3){--rv-y:8px;--rv-d:160ms;}
+.cta .btns.rv{--rv-d:100ms;--rv-y:8px;}
+/* 등장이 끝나면 눌림·호버 속도로 되돌림 */
+.rv.settled{transition:var(--press),box-shadow 250ms var(--ease-out),border-color 200ms ease,background-color 200ms ease;}
+@media (prefers-reduced-motion:reduce){html.rv-ready .rv:not(.on){transform:none;}}
 
 @media(max-width:820px){
   .btn-row{justify-content:center;}
@@ -135,6 +155,7 @@ html.rv-ready .rv:not(.on){opacity:0;transform:translateY(16px);}
 }
 </style>
 <style id="ojob-base">::selection{background:#E2D4FF;color:#1E1B2E}:focus-visible{outline:2px solid #7A3BFF;outline-offset:2px;border-radius:6px}a,button,[onclick],label,summary{-webkit-tap-highlight-color:transparent}input,textarea{caret-color:#7A3BFF}@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}</style>
+<link rel="stylesheet" href="/motion.css"/>
 <link rel="manifest" href="/manifest.json"/>
 <meta name="theme-color" content="#7414EF"/>
 <meta name="mobile-web-app-capable" content="yes"/>
@@ -247,8 +268,9 @@ html.rv-ready .rv:not(.on){opacity:0;transform:translateY(16px);}
 <script>
 const nav=document.getElementById('nav');
 addEventListener('scroll',()=>nav.classList.toggle('solid',scrollY>10));
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('on')}),{threshold:.15});
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('on')}),{threshold:.12,rootMargin:'0px 0px -8% 0px'});
 document.documentElement.classList.add('rv-ready');
+document.querySelectorAll('.rv').forEach(el=>el.addEventListener('transitionend',e=>{if(e.target===el&&e.propertyName==='opacity')el.classList.add('settled')}));
 document.querySelectorAll('.rv').forEach(el=>io.observe(el));
 // 로그인 상태면 상단을 "내 홈/로그아웃"으로, 가입 버튼은 내 홈으로
 const signupLinks=[...document.querySelectorAll('a[href^="signup.html"]')].map(a=>[a,a.getAttribute('href')]);

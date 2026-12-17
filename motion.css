@@ -1,0 +1,23 @@
+/* OJOb 움직임 공통 규칙 (에밀 코발스키 기준)
+   - 누르면 바로 반응: 눌림 160ms, 강한 ease-out
+   - 호버는 마우스가 있는 기기에서만, 위치 이동 없이 색·그림자만
+   - 시트·모달은 열릴 때 느긋하게, 닫힐 때 더 빠르게
+   - 동작 줄이기 설정이면 이동 없이 투명도만 */
+:root{
+  --ease-out:cubic-bezier(.23,1,.32,1);
+  --ease-in-out:cubic-bezier(.77,0,.175,1);
+  --ease-drawer:cubic-bezier(.32,.72,0,1);
+  --press:transform 160ms var(--ease-out);
+  --tint:background-color 200ms ease,border-color 200ms ease,color 200ms ease,box-shadow 200ms ease;
+}
+
+/* 누르는 모든 버튼: 눌림 피드백 */
+:where(button,.btn,.tab,.door,nav .r a,[class*="btn"],[class*="-card"],.option,.chip-opt){
+  -webkit-tap-highlight-color:transparent;
+}
+:where(button,.btn,.tab,.door,nav .r a,[class*="btn"]):not(:disabled):active{transform:scale(.97);}
+:where(.door,[class*="-card"]):active{transform:scale(.985);}
+
+@media (prefers-reduced-motion:reduce){
+  :where(button,.btn,.tab,.door,nav .r a,[class*="btn"],[class*="-card"]):active{transform:none;}
+}
