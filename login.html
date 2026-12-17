@@ -21,43 +21,43 @@ main{flex:1;display:flex;align-items:center;justify-content:center;padding:40px 
 
 /* Type toggle */
 .type-toggle{display:flex;background:var(--misty);border-radius:12px;padding:4px;gap:4px;margin-bottom:28px;}
-.type-btn{flex:1;padding:10px;border-radius:9px;border:none;background:transparent;font-size:.88rem;font-weight:700;color:var(--muted);cursor:pointer;transition:all .2s;}
+.type-btn{flex:1;padding:10px;border-radius:9px;border:none;background:transparent;font-size:.88rem;font-weight:700;color:var(--muted);cursor:pointer;transition:var(--press),var(--tint);}
 .type-btn.on{background:#fff;color:var(--p);box-shadow:0 2px 8px rgba(122,59,255,.12);}
 
 .form-group{margin-bottom:16px;}
 .form-label{display:block;font-size:.82rem;font-weight:700;color:var(--txt-sub);margin-bottom:6px;}
-.form-input{width:100%;padding:13px 16px;border:1.5px solid var(--border);border-radius:12px;font-size:.95rem;color:var(--txt);background:#fff;font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s;}
+.form-input{width:100%;padding:13px 16px;border:1.5px solid var(--border);border-radius:12px;font-size:.95rem;color:var(--txt);background:#fff;font-family:inherit;outline:none;transition:border-color 200ms ease,box-shadow 200ms ease;}
 .form-input:focus{border-color:var(--p);box-shadow:0 0 0 3px rgba(122,59,255,.08);}
 .form-input::placeholder{color:var(--muted);}
 .form-input-group{display:flex;gap:8px;}
 .form-input-group .form-input{flex:1;}
-.send-btn{padding:13px 16px;background:var(--misty);border:1.5px solid var(--lilac);border-radius:12px;font-size:.82rem;font-weight:700;color:var(--p);cursor:pointer;white-space:nowrap;transition:all .2s;}
-.send-btn:hover{background:var(--p);color:#fff;border-color:var(--p);}
+.send-btn{padding:13px 16px;background:var(--misty);border:1.5px solid var(--lilac);border-radius:12px;font-size:.82rem;font-weight:700;color:var(--p);cursor:pointer;white-space:nowrap;transition:var(--press),var(--tint);}
+@media(hover:hover) and (pointer:fine){.send-btn:hover{background:var(--p);color:#fff;border-color:var(--p)}}
 
 .auth-opts{display:flex;flex-direction:column;gap:8px;margin-bottom:20px;}
-.auth-opt{display:flex;align-items:center;gap:12px;padding:13px 16px;border:1.5px solid var(--border);border-radius:12px;cursor:pointer;transition:all .2s;}
-.auth-opt:hover{border-color:var(--p);background:var(--misty);}
+.auth-opt{display:flex;align-items:center;gap:12px;padding:13px 16px;border:1.5px solid var(--border);border-radius:12px;cursor:pointer;transition:var(--press),var(--tint);}
+@media(hover:hover) and (pointer:fine){.auth-opt:hover{border-color:var(--p);background:var(--misty)}}
 .auth-opt.on{border-color:var(--p);background:var(--misty);}
 .ao-icon{font-size:1.3rem;width:32px;text-align:center;}
 .ao-title{font-size:.88rem;font-weight:700;}
 .ao-sub{font-size:.72rem;color:var(--muted);}
-.ao-check{margin-left:auto;width:20px;height:20px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:.7rem;transition:all .2s;}
+.ao-check{margin-left:auto;width:20px;height:20px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:.7rem;transition:var(--press),var(--tint);}
 .auth-opt.on .ao-check{background:var(--p);border-color:var(--p);color:#fff;}
 
-.btn-main{width:100%;padding:15px;background:var(--p);color:#fff;border:none;border-radius:14px;font-size:1rem;font-weight:800;cursor:pointer;box-shadow:0 4px 16px rgba(122,59,255,.3);transition:transform .2s,box-shadow .2s;margin-top:8px;}
-.btn-main:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(122,59,255,.4);}
+.btn-main{width:100%;padding:15px;background:var(--p);color:#fff;border:none;border-radius:14px;font-size:1rem;font-weight:800;cursor:pointer;box-shadow:0 4px 16px rgba(122,59,255,.3);transition:var(--press),var(--tint);margin-top:8px;}
+@media(hover:hover) and (pointer:fine){.btn-main:hover{box-shadow:0 8px 24px rgba(122,59,255,.4)}}
 
 .divider{display:flex;align-items:center;gap:12px;margin:20px 0;color:var(--muted);font-size:.8rem;}
 .divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border);}
 
 .social-btns{display:flex;flex-direction:column;gap:10px;}
-.social-btn{width:100%;padding:13px;border:1.5px solid var(--border);border-radius:12px;background:#fff;font-size:.9rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:all .2s;color:var(--txt);}
-.social-btn:hover{border-color:var(--p);background:var(--misty);}
+.social-btn{width:100%;padding:13px;border:1.5px solid var(--border);border-radius:12px;background:#fff;font-size:.9rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:var(--press),var(--tint);color:var(--txt);}
+@media(hover:hover) and (pointer:fine){.social-btn:hover{border-color:var(--p);background:var(--misty)}}
 .social-btn .sb-icon{font-size:1.2rem;}
 
 .bottom-links{display:flex;justify-content:center;align-items:center;gap:16px;margin-top:24px;font-size:.82rem;}
 .bottom-links a{color:var(--muted);text-decoration:none;transition:color .2s;}
-.bottom-links a:hover{color:var(--p);}
+@media(hover:hover) and (pointer:fine){.bottom-links a:hover{color:var(--p)}}
 .bottom-links .sep{color:var(--border);}
 
 .code-group{margin-top:12px;display:none;}
@@ -76,6 +76,7 @@ main{flex:1;display:flex;align-items:center;justify-content:center;padding:40px 
 body{word-break:keep-all;}
 </style>
 <style id="ojob-base">::selection{background:#E2D4FF;color:#1E1B2E}:focus-visible{outline:2px solid #7A3BFF;outline-offset:2px;border-radius:6px}a,button,[onclick],label,summary{-webkit-tap-highlight-color:transparent}input,textarea{caret-color:#7A3BFF}@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}</style>
+<link rel="stylesheet" href="/motion.css"/>
 <link rel="manifest" href="/manifest.json"/>
 <meta name="theme-color" content="#7414EF"/>
 <meta name="mobile-web-app-capable" content="yes"/>

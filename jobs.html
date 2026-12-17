@@ -28,8 +28,8 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:14px 3
 .filter-wrap{background:#fff;border-bottom:1px solid var(--border);padding:10px 24px;}
 .filter-scroll{display:flex;gap:8px;overflow-x:auto;max-width:900px;margin:0 auto;}
 .filter-scroll::-webkit-scrollbar{display:none;}
-.filter-chip{padding:6px 14px;border-radius:100px;font-size:.78rem;font-weight:600;white-space:nowrap;cursor:pointer;border:1.5px solid var(--border);background:#fff;color:var(--muted);transition:all .2s;flex-shrink:0;}
-.filter-chip:hover{border-color:var(--p);color:var(--p);}
+.filter-chip{padding:6px 14px;border-radius:100px;font-size:.78rem;font-weight:600;white-space:nowrap;cursor:pointer;border:1.5px solid var(--border);background:#fff;color:var(--muted);transition:var(--press),var(--tint);flex-shrink:0;}
+@media(hover:hover) and (pointer:fine){.filter-chip:hover{border-color:var(--p);color:var(--p)}}
 .filter-chip.on{background:var(--p);border-color:var(--p);color:#fff;}
 .filter-chip.urgent{border-color:var(--a);color:#D42A64;}
 .filter-chip.urgent.on{background:#D42A64;color:#fff;}
@@ -44,8 +44,8 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:14px 3
 .sidebar-title{font-size:.78rem;font-weight:800;color:var(--txt);text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;margin-top:16px;}
 .sidebar-title:first-child{margin-top:0;}
 .side-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px;}
-.side-chip{padding:5px 12px;border-radius:100px;font-size:.75rem;font-weight:600;cursor:pointer;border:1.5px solid var(--border);background:#fff;color:var(--muted);transition:all .2s;}
-.side-chip:hover{border-color:var(--p);}
+.side-chip{padding:5px 12px;border-radius:100px;font-size:.75rem;font-weight:600;cursor:pointer;border:1.5px solid var(--border);background:#fff;color:var(--muted);transition:var(--press),var(--tint);}
+@media(hover:hover) and (pointer:fine){.side-chip:hover{border-color:var(--p)}}
 .side-chip.on{background:var(--p);border-color:var(--p);color:#fff;}
 
 .range-wrap{margin-bottom:4px;}
@@ -61,8 +61,8 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:14px 3
 .sort-select{padding:7px 12px;border:1.5px solid var(--border);border-radius:10px;font-size:.78rem;color:var(--txt);background:#fff;cursor:pointer;outline:none;}
 
 /* Job card */
-.job-card{background:#fff;border:1.5px solid var(--border);border-radius:18px;padding:20px;margin-bottom:12px;cursor:pointer;transition:border-color .2s,box-shadow .2s,transform .15s;}
-.job-card:hover{border-color:rgba(122,59,255,.3);box-shadow:0 4px 20px rgba(122,59,255,.1);transform:translateY(-1px);}
+.job-card{background:#fff;border:1.5px solid var(--border);border-radius:18px;padding:20px;margin-bottom:12px;cursor:pointer;transition:border-color 200ms ease,box-shadow 200ms ease,transform .15s;}
+@media(hover:hover) and (pointer:fine){.job-card:hover{border-color:rgba(122,59,255,.3);box-shadow:0 4px 20px rgba(122,59,255,.1)}}
 .job-card.featured{border-color:var(--p);background:linear-gradient(135deg,var(--misty),#fff);}
 .jc-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;}
 .jc-tags{display:flex;gap:6px;flex-wrap:wrap;}
@@ -78,10 +78,10 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:14px 3
 .jc-info-item{display:flex;align-items:center;gap:4px;font-size:.75rem;color:var(--txt-sub);}
 .jc-bottom{display:flex;justify-content:space-between;align-items:center;padding-top:12px;border-top:1px solid var(--border);}
 .jc-pay{font-size:1.1rem;font-weight:900;color:var(--p);}
-.jc-apply{padding:8px 18px;background:var(--p);color:#fff;border:none;border-radius:10px;font-size:.78rem;font-weight:700;cursor:pointer;transition:all .2s;}
-.jc-apply:hover{background:var(--p2);transform:scale(1.03);}
-.jc-bookmark{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--border);background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1rem;transition:all .2s;}
-.jc-bookmark:hover{border-color:var(--p);}
+.jc-apply{padding:8px 18px;background:var(--p);color:#fff;border:none;border-radius:10px;font-size:.78rem;font-weight:700;cursor:pointer;transition:var(--press),var(--tint);}
+@media(hover:hover) and (pointer:fine){.jc-apply:hover{background:var(--p2)}}
+.jc-bookmark{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--border);background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1rem;transition:var(--press),var(--tint);}
+@media(hover:hover) and (pointer:fine){.jc-bookmark:hover{border-color:var(--p)}}
 .jc-bookmark.on{background:var(--misty);border-color:var(--p);}
 
 /* Empty state */
@@ -90,8 +90,11 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:14px 3
 .empty-text{font-size:.95rem;}
 
 /* Apply modal */
-.modal-overlay{position:fixed;inset:0;background:rgba(30,27,46,.5);display:none;align-items:flex-end;justify-content:center;z-index:200;}
-.modal-overlay.show{display:flex;}
+.modal-overlay{position:fixed;inset:0;background:rgba(30,27,46,.5);display:flex;align-items:flex-end;justify-content:center;z-index:200;opacity:0;visibility:hidden;pointer-events:none;transition:opacity 240ms ease,visibility 0s linear 240ms;}
+.modal-overlay.show{opacity:1;visibility:visible;pointer-events:auto;transition:opacity 300ms ease,visibility 0s;}
+.modal-overlay .modal{transform:translateY(100%);transition:transform 240ms var(--ease-out);}
+.modal-overlay.show .modal{transform:none;transition:transform 400ms var(--ease-drawer);}
+@media (prefers-reduced-motion:reduce){.modal-overlay .modal{transform:none;}}
 .modal{background:#fff;border-radius:24px 24px 0 0;padding:32px 28px 40px;width:100%;max-width:480px;}
 .modal-handle{width:40px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 20px;}
 .modal-title{font-size:1.1rem;font-weight:900;margin-bottom:4px;}
@@ -131,6 +134,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:14px 3
 body{word-break:keep-all;}
 </style>
 <style id="ojob-base">::selection{background:#E2D4FF;color:#1E1B2E}:focus-visible{outline:2px solid #7A3BFF;outline-offset:2px;border-radius:6px}a,button,[onclick],label,summary{-webkit-tap-highlight-color:transparent}input,textarea{caret-color:#7A3BFF}@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}</style>
+<link rel="stylesheet" href="/motion.css"/>
 <link rel="manifest" href="/manifest.json"/>
 <meta name="theme-color" content="#7414EF"/>
 <meta name="mobile-web-app-capable" content="yes"/>

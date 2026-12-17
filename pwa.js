@@ -23,7 +23,9 @@
       (btn ? '<button id="pwa-go" style="flex:none;background:#7A3BFF;color:#fff;border:0;border-radius:999px;padding:10px 16px;font-weight:700;font-size:.88rem;font-family:inherit">' + btn + '</button>' : '') +
       '<button id="pwa-x" aria-label="닫기" style="flex:none;background:none;border:0;color:#9A93B5;font-size:1.3rem;padding:4px 2px;line-height:1">×</button>';
     document.body.appendChild(d);
-    d.querySelector('#pwa-x').onclick = () => { d.remove(); try { localStorage.setItem(KEY, String(Date.now() + 7 * 864e5)); } catch (e) {} };
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (d.animate) d.animate(calm ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'translateY(calc(100% + 24px))' }, { transform: 'none' }], { duration: calm ? 200 : 450, easing: 'cubic-bezier(.32,.72,0,1)', delay: 400, fill: 'backwards' });
+    d.querySelector('#pwa-x').onclick = () => { const out = d.animate ? d.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(16px)', opacity: 0 }], { duration: 180, easing: 'cubic-bezier(.23,1,.32,1)' }) : null; if (out) out.onfinish = () => d.remove(); else d.remove(); try { localStorage.setItem(KEY, String(Date.now() + 7 * 864e5)); } catch (e) {} };
     return d;
   }
 

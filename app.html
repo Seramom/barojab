@@ -20,7 +20,7 @@ nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-con
 .badge{display:inline-flex;align-items:center;gap:4px;font-size:.72rem;font-weight:800;padding:4px 10px;border-radius:99px;background:var(--misty);color:var(--p)}
 .tabs{display:flex;gap:6px;margin:20px 0 14px;overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
-.tab{flex:none;padding:10px 16px;border-radius:99px;border:1.5px solid var(--line);background:#fff;font:700 .86rem inherit;color:var(--sub);cursor:pointer;min-height:42px}
+.tab{flex:none;padding:10px 16px;border-radius:99px;border:1.5px solid var(--line);background:#fff;font:700 .86rem inherit;color:var(--sub);cursor:pointer;min-height:42px;transition:var(--press),background-color 150ms ease,border-color 150ms ease,color 150ms ease}
 .tab.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .panel{display:none}.panel.on{display:block}
 .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:12px}
@@ -71,6 +71,7 @@ nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-con
 <script src="careers.js"></script>
 <script src="photos.js"></script>
 <style id="ojob-base">::selection{background:#E2D4FF;color:#1E1B2E}:focus-visible{outline:2px solid #7A3BFF;outline-offset:2px;border-radius:6px}a,button,[onclick],label,summary{-webkit-tap-highlight-color:transparent}input,textarea{caret-color:#7A3BFF}@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}</style>
+<link rel="stylesheet" href="/motion.css"/>
 <link rel="manifest" href="/manifest.json"/>
 <meta name="theme-color" content="#7414EF"/>
 <meta name="mobile-web-app-capable" content="yes"/>
