@@ -54,7 +54,8 @@ function ageFrom(b) {
 function applicantView(id, v) {
   return { id, name: v.name || "", age: ageFrom(v.birthDate), photo: typeof v.photo === "string" ? v.photo : "",
     phone: v.phone || "", regions: v.regions || [], jobTypes: v.jobTypes || [],
-    availableDays: v.availableDays || [], availableTimes: v.availableTimes || [], careers: Array.isArray(v.careers) ? v.careers : [] };
+    availableDays: v.availableDays || [], availableTimes: v.availableTimes || [], careers: Array.isArray(v.careers) ? v.careers : [],
+    intro: v.intro || "", joinedAt: v.registeredAt || "" };
 }
 function todayKST() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
 function minWage(date) { return date >= "2027-01-01" ? 10700 : 10320; }
@@ -149,7 +150,7 @@ exports.myAccount = onRequest(
             regions: v.regions || [], jobTypes: v.jobTypes || [],
             availableDays: v.availableDays || [], availableTimes: v.availableTimes || [],
             careerMethod: v.careerMethod || "",
-            careers: Array.isArray(v.careers) ? v.careers : [],
+            careers: Array.isArray(v.careers) ? v.careers : [], intro: v.intro || "",
             photo: typeof v.photo === "string" ? v.photo : "",
             storePhotos: Array.isArray(v.storePhotos) ? v.storePhotos : [],
             birthDate: v.birthDate || "", age: ageFrom(v.birthDate),
@@ -192,7 +193,7 @@ exports.listJobs = onRequest(
 
 function publicJob(id, v) {
   return {
-    id, title: v.title || "", storeName: v.storeName || "", jobType: v.jobType || "",
+    id, title: v.title || "", storeName: v.storeName || "", jobType: v.jobType || "", tasks: v.tasks || [], schedule: v.schedule || [],
     wage: v.wage || 0, date: v.date || "", start: v.start || "", end: v.end || "",
     headcount: v.headcount || "", description: v.description || "", dress: v.dress || "",
     skills: v.skills || [], perks: v.perks || "", transport: v.transport || "",
@@ -242,7 +243,7 @@ exports.employerJobs = onRequest(
       const wmap = Object.fromEntries(wdocs.filter((d) => d.exists).map((d) => [d.id, applicantView(d.id, d.data())]));
       jobs.forEach((j) => {
         j.applicants = live.filter((d) => d.data().jobId === j.id && wmap[d.data().workerId])
-          .map((d) => ({ appId: d.id, at: d.data().createdAt && d.data().createdAt.toMillis ? d.data().createdAt.toMillis() : 0, ...wmap[d.data().workerId] }))
+          .map((d) => ({ appId: d.id, at: d.data().createdAt && d.data().createdAt.toMillis ? d.data().createdAt.toMillis() : 0, message: d.data().message || "", ...wmap[d.data().workerId] }))
           .sort((a, b) => b.at - a.at);
       });
       return res.json({ jobs });
@@ -287,6 +288,8 @@ exports.employerJobs = onRequest(
       title: clip(body.title, 60) || `${jobType} 단기 알바`, jobType,
       date, start, end, wage, headcount: clip(body.headcount, 10),
       dress: clip(body.dress, 120), skills: Array.isArray(body.skills) ? body.skills.slice(0, 10).map((x) => clip(x, 20)) : [],
+      tasks: (Array.isArray(body.tasks) ? body.tasks : []).slice(0, 8).map((x) => clip(x, 20)).filter(Boolean),
+      schedule: (Array.isArray(body.schedule) ? body.schedule : []).slice(0, 8).map((x) => ({ t: clip(x && x.t, 5), w: clip(x && x.w, 40) })).filter((x) => /^\d{2}:\d{2}$/.test(x.t) && x.w),
       description: clip(body.description, 1000), address: finalAddress, transport: clip(body.transport, 20), perks: clip(body.perks, 300),
       contact: clip(body.contact, 20) || clip(emp.data.phone, 20),
       lat: pos ? pos.lat : null, lng: pos ? pos.lng : null,
@@ -340,7 +343,7 @@ exports.updateProfile = onRequest(
       if (!name || !regions || !regions.length || !jobTypes || !jobTypes.length || !days || !days.length || !times || !times.length) {
         return res.status(400).json({ error: "이름·희망 지역·직종·요일·시간대를 모두 채워 주세요" });
       }
-      Object.assign(upd, { name, regions, jobTypes, availableDays: days, availableTimes: times });
+      Object.assign(upd, { name, regions, jobTypes, availableDays: days, availableTimes: times, intro: clip(b.intro, 200) });
     }
     if (col === "employers" && body.store) {
       const b = body.store;
@@ -402,7 +405,7 @@ exports.applyJob = onRequest(
     }
     const prev = await appRef.get();
     if (prev.exists && prev.data().status !== "취소") return res.json({ ok: true, already: true });
-    await appRef.set({ jobId, ownerUid: job.data().ownerUid, workerId: me.id, workerUid: user.uid, status: "지원",
+    await appRef.set({ jobId, ownerUid: job.data().ownerUid, workerId: me.id, workerUid: user.uid, status: "지원", message: clip(body.message, 200),
       createdAt: admin.firestore.FieldValue.serverTimestamp() });
     return res.json({ ok: true });
   }

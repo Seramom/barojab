@@ -5,24 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>OJOb — 로그인</title>
 <style>
-:root{--p:#7A3BFF;--p2:#5820CC;--lilac:#D8B4FC;--misty:#F4ECFF;--charcoal:#1E1B2E;--cloud:#F7F7FA;--txt:#1E1B2E;--txt-sub:#3A3060;--muted:#6E60A0;--border:rgba(122,59,255,0.12);--g:#22C58B;--error:#FF5C8A;}
+:root{--p:#7A3BFF;--p2:#5820CC;--lilac:#D1D6DB;--misty:#F2F4F6;--charcoal:#191F28;--cloud:#F5F6F8;--txt:#191F28;--txt-sub:#333D4B;--muted:#6B7684;--border:#E5E8EB;--g:#22C58B;--error:#FF5C8A;}
 *{margin:0;padding:0;box-sizing:border-box;}
 body{font-family:'Apple SD Gothic Neo','Noto Sans KR',sans-serif;background:var(--cloud);color:var(--txt);min-height:100vh;display:flex;flex-direction:column;}
 nav{display:flex;align-items:center;justify-content:space-between;padding:16px 32px;background:#fff;border-bottom:1px solid var(--border);}
 .nav-logo img{height:28px;object-fit:contain;}
-.nav-logo span{font-size:1.3rem;font-weight:900;color:var(--p);}
+.nav-logo span{font-size:1.3rem;font-weight:700;color:var(--p);}
 main{flex:1;display:flex;align-items:center;justify-content:center;padding:40px 20px;}
-.card{background:#fff;border-radius:24px;box-shadow:0 8px 40px rgba(122,59,255,.1);width:100%;max-width:420px;padding:40px 36px;}
+.card{background:#fff;border-radius:var(--u-r,8px);box-shadow:none;width:100%;max-width:420px;padding:40px 36px;}
 .card-logo{text-align:center;margin-bottom:28px;}
 .card-logo img{height:44px;object-fit:contain;}
-.card-logo span{font-size:2rem;font-weight:900;color:var(--p);}
-.card-title{font-size:1.4rem;font-weight:900;text-align:center;margin-bottom:6px;}
+.card-logo span{font-size:2rem;font-weight:700;color:var(--p);}
+.card-title{font-size:1.4rem;font-weight:700;text-align:center;margin-bottom:6px;}
 .card-sub{font-size:.9rem;color:var(--muted);text-align:center;margin-bottom:32px;}
 
 /* Type toggle */
 .type-toggle{display:flex;background:var(--misty);border-radius:12px;padding:4px;gap:4px;margin-bottom:28px;}
 .type-btn{flex:1;padding:10px;border-radius:9px;border:none;background:transparent;font-size:.88rem;font-weight:700;color:var(--muted);cursor:pointer;transition:var(--press),var(--tint);}
-.type-btn.on{background:#fff;color:var(--p);box-shadow:0 2px 8px rgba(122,59,255,.12);}
+.type-btn.on{background:#fff;color:var(--p);box-shadow:none;}
 
 .form-group{margin-bottom:16px;}
 .form-label{display:block;font-size:.82rem;font-weight:700;color:var(--txt-sub);margin-bottom:6px;}
@@ -44,8 +44,8 @@ main{flex:1;display:flex;align-items:center;justify-content:center;padding:40px 
 .ao-check{margin-left:auto;width:20px;height:20px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:.7rem;transition:var(--press),var(--tint);}
 .auth-opt.on .ao-check{background:var(--p);border-color:var(--p);color:#fff;}
 
-.btn-main{width:100%;padding:15px;background:var(--p);color:#fff;border:none;border-radius:14px;font-size:1rem;font-weight:800;cursor:pointer;box-shadow:0 4px 16px rgba(122,59,255,.3);transition:var(--press),var(--tint);margin-top:8px;}
-@media(hover:hover) and (pointer:fine){.btn-main:hover{box-shadow:0 8px 24px rgba(122,59,255,.4)}}
+.btn-main{width:100%;padding:15px;background:var(--p);color:#fff;border:none;border-radius:14px;font-size:1rem;font-weight:700;cursor:pointer;box-shadow:none;transition:var(--press),var(--tint);margin-top:8px;}
+@media(hover:hover) and (pointer:fine){.btn-main:hover{box-shadow:none}}
 
 .divider{display:flex;align-items:center;gap:12px;margin:20px 0;color:var(--muted);font-size:.8rem;}
 .divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border);}
@@ -84,6 +84,8 @@ body{word-break:keep-all;}
 <meta name="apple-mobile-web-app-title" content="OJOb"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"/>
+<link rel="stylesheet" href="/fonts/pretendard.css"/>
+<link rel="stylesheet" href="/ui.css"/>
 </head>
 <body>
 <nav>
@@ -91,7 +93,7 @@ body{word-break:keep-all;}
     <img src="OJOb_logo.png" alt="OJOb" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"/>
     <span style="display:none">OJOb</span>
   </a>
-  <a href="index.html" style="font-size:.875rem;color:var(--muted);text-decoration:none;">← 메인으로</a>
+  <a href="index.html" style="font-size:.875rem;color:var(--muted);text-decoration:none;">메인</a>
 </nav>
 
 <main>
@@ -100,7 +102,7 @@ body{word-break:keep-all;}
       <img src="OJOb_logo.png" alt="OJOb" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"/>
       <span style="display:none">OJOb</span>
     </div>
-    <div class="card-title">다시 만나요 👋</div>
+    <div class="card-title" id="card-title">로그인</div>
     <div class="card-sub" id="card-sub">가입한 휴대폰 번호로 로그인해요</div>
 
     <div id="login-form">
@@ -130,8 +132,8 @@ body{word-break:keep-all;}
     </div>
 
     <div id="logged-in" style="display:none;text-align:center">
-      <div style="font-size:2rem;margin-bottom:8px">✅</div>
-      <div style="font-weight:800;margin-bottom:6px">로그인됐어요</div>
+      <div style="font-size:2rem;margin-bottom:8px"></div>
+      <div style="font-weight:700;margin-bottom:6px">로그인됐어요</div>
       <div class="form-hint" id="me-phone" style="margin-bottom:12px"></div>
       <div id="me-accounts" style="text-align:left;margin-bottom:18px"></div>
       <a class="btn-main" href="index.html" style="display:block;text-decoration:none;text-align:center;line-height:1.2">홈으로</a>
@@ -196,13 +198,13 @@ function showAccounts(list) {
   const box = document.getElementById('me-accounts');
   if (!list) { box.innerHTML = '<div class="form-hint">가입 정보를 불러오지 못했어요. 잠시 후 다시 들어와 주세요.</div>'; return; }
   if (!list.length) {
-    box.innerHTML = '<div style="background:var(--misty);border-radius:12px;padding:14px;font-size:.85rem;line-height:1.5">이 번호로 가입한 기록이 없어요.<br/><a href="signup.html" style="color:var(--p);font-weight:700">회원가입 하러 가기 →</a></div>';
+    box.innerHTML = '<div style="background:var(--misty);border-radius:12px;padding:14px;font-size:.85rem;line-height:1.5">이 번호로 가입한 기록이 없어요.<br/><a href="signup.html" style="color:var(--p);font-weight:700">회원가입 하러 가기</a></div>';
     return;
   }
   document.querySelector('#logged-in > div:nth-child(2)').textContent = (list[0].name ? list[0].name + '님, ' : '') + '반가워요!';
   box.innerHTML = list.map(a => `
     <div style="border:1.5px solid var(--lilac);border-radius:12px;padding:12px 14px;margin-bottom:8px;font-size:.85rem;line-height:1.55">
-      <div style="font-weight:800">${a.type === 'worker' ? '👤 알바생' : '🏢 사장님'}${a.storeName ? ' · ' + esc(a.storeName) : ''}</div>
+      <div style="font-weight:700">${a.type === 'worker' ? '알바생' : '사장님'}${a.storeName ? ' · ' + esc(a.storeName) : ''}</div>
       <div style="color:var(--muted)">${a.status === '가입완료' ? '가입 완료' : '가입을 마치지 않았어요 · <a href="signup.html?type=' + a.type + '" style="color:var(--p);font-weight:700">이어서 가입하기</a>'}</div>
     </div>`).join('');
 }
@@ -235,6 +237,9 @@ function kakaoNeedLink(ticket) {
 // 카카오에서 돌아왔을 때 (?code=…&state=… 또는 ?error=…)
 async function kakaoReturn() {
   const q = new URLSearchParams(location.search);
+  // 가입을 막 마치고 온 경우: 번호를 미리 넣고 안내
+  if (q.get('joined')) { const t = document.getElementById('card-title'), sub = document.getElementById('card-sub'); if (t) t.textContent = '가입을 마쳤어요'; if (sub) sub.textContent = '가입한 번호로 인증번호를 받으면 바로 시작해요'; }
+  if (/^01\d{8,9}$/.test(q.get('phone') || '')) { const v = q.get('phone'), el = document.getElementById('phone'); if (el && !el.value) el.value = v.length === 11 ? v.replace(/(\d{3})(\d{4})(\d{4})/, '$1-$2-$3') : v.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3'); }
   if (!q.has('code') && !q.has('error')) return;
   const saved = kstore.get('ojob_kakao_state'); kstore.del('ojob_kakao_state');
   const code = q.get('code'), st = q.get('state'), err = q.get('error');
