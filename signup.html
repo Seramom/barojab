@@ -459,6 +459,7 @@ body{word-break:keep-all;}
           </div>
           <div class="form-hint" id="birth-hint">만 15세 이상부터 가입할 수 있어요.</div>
         </div>
+        <div class="form-group" id="fx-signup"></div>
       </div>
       <div class="btn-wrap">
         <button class="btn-next" onclick="nextStep()">다음으로</button>
@@ -869,6 +870,7 @@ function stepError(key) {
     if (!q('#step-2-worker input[placeholder="실명 입력"]').value.trim()) return '이름을 입력해 주세요.';
     const b = birthValue(); if (!b) return '생년월일을 모두 골라 주세요.';
     if (ageOn(b.y, b.m, b.d) < 15) return '만 15세 미만은 근로기준법상 일할 수 없어 가입할 수 없어요.';
+    const fe = window.OJobForeign && OJobForeign.error(OJobForeign.read(document.getElementById('fx-signup'))); if (fe) return fe;
   }
   if (key === '3-worker') {
     if (document.getElementById('region-input').value.trim()) addRegion();
@@ -930,6 +932,7 @@ function collectStepData(step) {
     data.name = document.querySelector('#step-2-worker input[placeholder="실명 입력"]')?.value.trim() || '';
     data.birthDate = birthValue()?.str || '';
     if (window._photo) data.photo = window._photo;
+    if (window.OJobForeign) data.foreign = OJobForeign.clean(OJobForeign.read(document.getElementById('fx-signup')));
   } else if (step === 2 && !isWorker) {
     data.bizNumber = document.getElementById('biz-num')?.value || '';
     data.bizOwnerName = document.getElementById('biz-owner')?.value.trim() || '';
@@ -1465,6 +1468,8 @@ showStep(0);
     }
   };
 </script>
+<script src="/foreign.js"></script>
+<script>(function(){ const b = document.getElementById('fx-signup'); if (b && window.OJobForeign) { b.innerHTML = OJobForeign.form(); OJobForeign.wire(b); } })();</script>
 <script src="/pwa.js" defer></script>
 </body>
 </html>

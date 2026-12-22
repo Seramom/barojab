@@ -99,6 +99,9 @@ nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-con
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"/>
 <link rel="stylesheet" href="/fonts/pretendard.css"/>
 <link rel="stylesheet" href="/ui.css"/>
+<style>#fx-fl[hidden]{display:none}.fx-mini{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:4px;background:#F6F2FF;color:#5A22D6;font-size:.72rem;font-weight:600;vertical-align:2px}
+.fl-k .fx-en,#fx-chips .fx-en{display:block;font-size:.72em;font-weight:400;opacity:.75;line-height:1.2}</style>
+<script src="/foreign.js"></script>
 </head>
 <body>
 <nav>
@@ -152,6 +155,8 @@ nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-con
           <label class="chip chip-date" id="date-pick-l">날짜 고르기<input type="date" id="date-pick" aria-label="근무 날짜 고르기"/></label></div></div>
         <div class="fl"><span class="fl-k">시간대</span><div class="chips" id="time-chips">
           <button class="chip on" data-b="">전체</button><button class="chip" data-b="m">오전 6~12시</button><button class="chip" data-b="a">오후 12~18시</button><button class="chip" data-b="e">저녁 18~22시</button><button class="chip" data-b="n">야간 22시~</button></div></div>
+        <div class="fl" id="fx-fl" hidden><span class="fl-k">외국인<span class="fx-en">Foreigners</span></span><div class="chips" id="fx-chips">
+          <button class="chip on" data-f="">전체<span class="fx-en">All jobs</span></button><button class="chip" data-f="ok">외국인 가능만<span class="fx-en">Foreigners welcome</span></button></div></div>
         <div class="chips" id="type-chips"></div>
       </div>
       <div class="card" id="job-list"></div>
@@ -302,13 +307,19 @@ function mapBlock(j) {
   return `<div class="mapbox"><iframe data-src="${src}" title="${esc(j.storeName)} 위치 지도" loading="lazy"></iframe>${guide}<div class="ml"><a href="https://map.kakao.com/link/map/${nm},${lat},${lng}" target="_blank" rel="noopener">카카오맵에서 보기</a><a href="https://map.kakao.com/link/to/${nm},${lat},${lng}" target="_blank" rel="noopener">길찾기</a></div></div>`;
 }
 function jobCard(j, preview) {
+  const F = window.OJobForeign, me = window._me || {}, fx = F && !preview ? F.checkJob(me.foreign, j) : { block: null, notes: [] };
+  const fxHtml = F ? F.jobTag(j) + (fx.block ? F.notesHtml([fx.block], 'fx-block') : '') + F.notesHtml(fx.notes, 'fx-warn') : '';
+  if (fx.block && !preview && !applied.has(j.id)) return jobCardBody(j, preview, fxHtml, `<div class="acts"><button class="sms" disabled>지원할 수 없어요 · Not allowed</button></div>`);
+  return jobCardBody(j, preview, fxHtml);
+}
+function jobCardBody(j, preview, fxHtml, actsOverride) {
   const msg = preview || applied.has(j.id) ? '' : `<label class="ap-msg"><span>사장님께 한마디 <small>선택</small></span><textarea maxlength="200" rows="2" placeholder="예: 근처에 살아서 바로 출근할 수 있어요. 비슷한 매장 안내 경험이 있어요."></textarea></label>`;
-  const acts = preview ? '' : `${msg}<div class="acts">${applied.has(j.id) ? `<button class="sms" disabled>✓ 지원 완료</button>` : `<button class="call" onclick="applyTo('${esc(j.id)}', this)">지원하기</button>`}${j.contact ? `<a class="sms" href="tel:${esc(j.contact.replace(/[^0-9]/g,''))}">전화</a><a class="sms" href="sms:${esc(j.contact.replace(/[^0-9]/g,''))}">문자</a>` : ''}</div>`;
+  const acts = actsOverride != null ? actsOverride : preview ? '' : `${msg}<div class="acts">${applied.has(j.id) ? `<button class="sms" disabled>✓ 지원 완료</button>` : `<button class="call" onclick="applyTo('${esc(j.id)}', this)">지원하기</button>`}${j.contact ? `<a class="sms" href="tel:${esc(j.contact.replace(/[^0-9]/g,''))}">전화</a><a class="sms" href="sms:${esc(j.contact.replace(/[^0-9]/g,''))}">문자</a>` : ''}</div>`;
   const addr = [j.address, j.store && j.store.addressDetail && !String(j.address || '').includes(j.store.addressDetail) ? j.store.addressDetail : ''].filter(Boolean).join(' ');
   return `<div class="job${preview ? ' open' : ''}" onclick="toggleJob(this,event)"><div class="ic">${JOB_ICON[Object.keys(JOB_ICON).find(k => (j.jobType||'').includes(k))] || ''}</div>
-      <div><div class="t">${esc(j.title)}</div><div class="m">${esc(j.storeName)}${j.d != null ? ' · ' + j.d.toFixed(1) + 'km' : ''}${j.date ? ' · ' + esc(j.date) : ''}${j.start ? ' ' + esc(j.start) + '~' + esc(j.end) : ''}</div></div>
+      <div><div class="t">${esc(j.title)}${j.foreignOk ? ' <span class="fx-mini">외국인 가능</span>' : ''}</div><div class="m">${esc(j.storeName)}${j.d != null ? ' · ' + j.d.toFixed(1) + 'km' : ''}${j.date ? ' · ' + esc(j.date) : ''}${j.start ? ' ' + esc(j.start) + '~' + esc(j.end) : ''}</div></div>
       <div class="w">${j.wage ? '시급 ' + Number(j.wage).toLocaleString() + '원' : ''}</div>
-      <div class="more">${storeBlock(j)}${jobDetail({ ...j, address: addr })}${mapBlock(j)}${acts}</div></div>`;
+      <div class="more">${storeBlock(j)}${fxHtml || ''}${jobDetail({ ...j, address: addr })}${mapBlock(j)}${acts}</div></div>`;
 }
 function renderJobs() {
   const box = $('job-list');
@@ -317,6 +328,7 @@ function renderJobs() {
   if (maxKm && myPos) list = list.filter(j => j.d != null && j.d <= maxKm);
   if (dateF) list = list.filter(j => dateMatch(j.date));
   if (bandF) list = list.filter(j => bandMatch(j.start, j.end));
+  if (fxF) list = list.filter(j => j.foreignOk);
   list.sort((a, b) => (a.d ?? 1e9) - (b.d ?? 1e9));
   if (!list.length) {
     const where = [maxKm ? `${maxKm}km 이내` : '', dateF ? dateLabel() : '', bandF ? BANDS[bandF][2] : ''].filter(Boolean).join(' · ') || '지금';
@@ -328,7 +340,8 @@ function renderJobs() {
     + '<p style="font-size:.75rem;color:var(--sub);margin-top:12px">공고를 누르면 자세한 내용이 보여요. 지원하면 사장님이 내 프로필·경력을 보고 연락해요. 근로계약과 급여는 사장님과 직접 진행해요.</p>';
 }
 // 날짜·시간대 필터
-let dateF = '', datePicked = '', bandF = '';
+let dateF = '', datePicked = '', bandF = '', fxF = '';
+document.getElementById('fx-chips').addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; fxF = c.dataset.f; document.querySelectorAll('#fx-chips .chip').forEach(x => x.classList.toggle('on', x === c)); renderJobs(); });
 const BANDS = { m: [6, 12, '오전'], a: [12, 18, '오후'], e: [18, 22, '저녁'], n: [22, 30, '야간'] };
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function dateMatch(ds) {
@@ -464,6 +477,7 @@ function renderApplicants(jobs) {
       <div style="flex:1;min-width:0"><div class="t">${esc(a.name)}${a.age != null ? ` <span style="color:var(--sub);font-weight:600">만 ${a.age}세</span>` : ''}${a.age != null && a.age < 18 ? ' <span class="pbadge" style="background:#FFF3DC;color:#8A4B00">연소자 · 친권자 동의서 필요</span>' : ''}</div>
         <dl class="jd ap-kv">${[['관심 지역', (a.regions || []).join(', ')], ['희망 직종', (a.jobTypes || []).map(normV).join(', ')], ['가능 요일', (a.availableDays || []).join(' ')], ['가능 시간', (a.availableTimes || []).join(', ')],
           ['경력', (a.careers || []).length ? a.careers.length + '곳' + ((a.careers || []).filter(c => c.verified).length ? ` (사장님 확인 ${a.careers.filter(c => c.verified).length}곳)` : '') : '없음'], ['지원', a.at ? new Date(a.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '']].filter(r => r[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+        ${window.OJobForeign ? OJobForeign.employerNote(a.foreign, j) : ''}
         ${a.message ? `<div class="ap-quote"><span>지원하며 남긴 말</span>${esc(a.message)}</div>` : ''}
         ${a.intro ? `<div class="ap-quote"><span>자기소개</span>${esc(a.intro)}</div>` : ''}
         ${a.careers && a.careers.length ? `<div style="margin-top:6px">${OJobCareer.render(a.careers)}</div>` : '<div class="m" style="margin-top:4px">경력 없음</div>'}
@@ -491,8 +505,9 @@ function editBasic() {
     + field('희망 지역 (쉼표로 구분, 5곳까지)', `<input id="eb-regions" style="${inputCss}" value="${esc((a.regions || []).join(', '))}" placeholder="예: 마포구, 서대문구"/>`)
     + field('자기소개 (사장님에게 보여요, 200자)', `<textarea id="eb-intro" style="${inputCss};min-height:88px;resize:vertical;line-height:1.55" maxlength="200" placeholder="예: 카페 1년 경험이 있고 주말 오전에 일할 수 있어요. 손님 응대를 좋아해요.">${esc(a.intro || '')}</textarea>`)
     + field('희망 직종', chipRow('jobs', JOB_TYPES, a.jobTypes || [])) + field('요일', chipRow('days', DAYS, a.availableDays || [])) + field('시간대', chipRow('times', TIMES, a.availableTimes || []))
+    + (window.OJobForeign ? field('외국인 정보 <span class="fx-en">For foreign nationals</span>', `<div id="eb-fx">${OJobForeign.form(a.foreign)}</div>`) : '')
     + `<div class="oc-err" id="eb-err" style="color:#D42A64;font-weight:700;font-size:.82rem;min-height:1em"></div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn" style="flex:1" onclick="saveBasic(this)">저장하기</button><button class="btn ghost" style="flex:1" onclick="$('w-basic').style.display='none';$('w-basic-btn').style.display=''">취소</button></div>`;
-  wireChips(box); box.style.display = 'block'; $('w-basic-btn').style.display = 'none';
+  wireChips(box); if ($('eb-fx')) OJobForeign.wire($('eb-fx')); box.style.display = 'block'; $('w-basic-btn').style.display = 'none';
 }
 async function saveBasic(btn) {
   const box = $('w-basic');
@@ -500,8 +515,9 @@ async function saveBasic(btn) {
     jobTypes: chipVals(box, 'jobs'), availableDays: chipVals(box, 'days'), availableTimes: chipVals(box, 'times'), intro: $('eb-intro').value.trim() };
   const miss = !basic.name ? '이름' : !basic.regions.length ? '희망 지역' : !basic.jobTypes.length ? '희망 직종' : !basic.availableDays.length ? '요일' : !basic.availableTimes.length ? '시간대' : '';
   if (miss) { $('eb-err').textContent = miss + '을(를) 채워 주세요.'; return; }
+  if ($('eb-fx')) { const f = OJobForeign.read($('eb-fx')), fe = OJobForeign.error(f); if (fe) { $('eb-err').textContent = fe; return; } basic.foreign = OJobForeign.clean(f); }
   btn.disabled = true;
-  try { await saveProfile({ basic }); Object.assign(window._me, basic); drawProfile(); $('w-name').textContent = basic.name; $('w-sub').textContent = '관심 지역 · ' + basic.regions.join(', '); box.style.display = 'none'; $('w-basic-btn').style.display = ''; toast('기본 정보를 저장했어요'); }
+  try { await saveProfile({ basic }); Object.assign(window._me, basic); drawProfile(); syncFx(); renderJobs(); $('w-name').textContent = basic.name; $('w-sub').textContent = '관심 지역 · ' + basic.regions.join(', '); box.style.display = 'none'; $('w-basic-btn').style.display = ''; toast('기본 정보를 저장했어요'); }
   catch (e) { $('eb-err').textContent = e.message; }
   btn.disabled = false;
 }
@@ -599,14 +615,14 @@ async function saveCareers() {
 function drawProfile() {
   const a = window._me; a.careers = myCareers;
   kv('w-kv', [['이름', a.name], ['나이', a.age != null ? '만 ' + a.age + '세' : ''], ['관심 지역', (a.regions||[]).join(', ')], ['희망 직종', (a.jobTypes||[]).join(', ')],
-    ['가능 요일', (a.availableDays||[]).join(', ')], ['가능 시간', (a.availableTimes||[]).join(', ')], ['경력', (a.careers||[]).length ? a.careers.length + '곳' : '없음'], ['자기소개', a.intro || '아직 없어요 · 기본 정보 고치기에서 쓸 수 있어요'], ['가입 상태', a.status === '가입완료' ? '가입 완료' : '가입 진행 중']]);
+    ['가능 요일', (a.availableDays||[]).join(', ')], ['가능 시간', (a.availableTimes||[]).join(', ')], ['경력', (a.careers||[]).length ? a.careers.length + '곳' : '없음'], ['자기소개', a.intro || '아직 없어요 · 기본 정보 고치기에서 쓸 수 있어요'], ['외국인 정보', a.foreign && a.foreign.on && window.OJobForeign ? OJobForeign.summary(a.foreign) + ((c => c ? ' · ' + c.ko : '')(OJobForeign.capText(a.foreign))) : ''], ['가입 상태', a.status === '가입완료' ? '가입 완료' : '가입 진행 중']]);
 }
 function showWorker(a) {
   myCareers = a.careers || []; drawCareers(); drawPhoto(a.photo);
   $('worker').style.display = 'block';
   $('w-name').textContent = a.name || '알바';
   $('w-sub').textContent = (a.regions || []).length ? '관심 지역 · ' + a.regions.join(', ') : '';
-  window._me = a; drawProfile();
+  window._me = a; drawProfile(); syncFx();
   const types = (a.jobTypes || []).slice(0, 5);
   $('type-chips').innerHTML = types.length ? ['전체 직종', ...types].map((t, i) => `<button class="chip${i ? '' : ' on'}" data-t="${i ? esc(t) : ''}">${esc(t)}</button>`).join('') : '';
   $('type-chips').querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
@@ -615,6 +631,8 @@ function showWorker(a) {
   drawSettings('worker', a);
   loadJobs(); loadMyApps();
 }
+// 외국인 알바면 '외국인 가능만' 필터를 보여줘요
+function syncFx() { const on = !!(window._me && window._me.foreign && window._me.foreign.on); $('fx-fl').hidden = !on; if (!on) fxF = ''; }
 async function loadMyJobs() {
   try {
     const r = await fetch('https://asia-northeast3-ojob-75ce8.cloudfunctions.net/employerJobs', { headers: { Authorization: 'Bearer ' + await window.ojobToken() } });

@@ -50,12 +50,29 @@ function ageFrom(b) {
   if (t.getUTCMonth() + 1 < +m[2] || (t.getUTCMonth() + 1 === +m[2] && t.getUTCDate() < +m[3])) a--;
   return a;
 }
+// 외국인 알바 정보 정리 (화면의 foreign.js와 같은 규칙)
+const FX_STATUS = ["free", "student", "trainee", "other"], FX_COURSE = ["assoc", "ba12", "ba34", "grad"], FX_KOREAN = ["high", "mid", "low"];
+const FX_LANGS = ["영어", "중국어", "일본어", "베트남어", "러시아어", "몽골어", "우즈베크어", "기타"];
+// 유학생(D-2)·어학연수생(D-4)이 일할 수 없는 업종
+const FX_BANNED = { "배달": "배달 대행 라이더", "교육·튜터": "과외·학원 강사" };
+function cleanForeign(f) {
+  if (!f || typeof f !== "object" || !f.on) return { on: false };
+  const o = { on: true, status: FX_STATUS.includes(f.status) ? f.status : "", korean: FX_KOREAN.includes(f.korean) ? f.korean : "",
+    langs: Array.isArray(f.langs) ? f.langs.filter((l) => FX_LANGS.includes(l)).slice(0, 8) : [] };
+  if (o.status === "student" || o.status === "trainee") {
+    Object.assign(o, { course: o.status === "trainee" ? "trainee" : (FX_COURSE.includes(f.course) ? f.course : ""),
+      topik: Math.max(0, Math.min(6, Math.round(Number(f.topik) || 0))), bonus: !!f.bonus,
+      permit: f.permit === "yes" ? "yes" : "no", places: Math.max(0, Math.min(2, Math.round(Number(f.places) || 0))) });
+  }
+  return o;
+}
+const fxStudent = (f) => !!(f && f.on && (f.status === "student" || f.status === "trainee"));
 // 사장님에게 보여줄 지원자 프로필 (지원한 경우에만)
 function applicantView(id, v) {
   return { id, name: v.name || "", age: ageFrom(v.birthDate), photo: typeof v.photo === "string" ? v.photo : "",
     phone: v.phone || "", regions: v.regions || [], jobTypes: v.jobTypes || [],
     availableDays: v.availableDays || [], availableTimes: v.availableTimes || [], careers: Array.isArray(v.careers) ? v.careers : [],
-    intro: v.intro || "", joinedAt: v.registeredAt || "" };
+    intro: v.intro || "", joinedAt: v.registeredAt || "", foreign: cleanForeign(v.foreign) };
 }
 function todayKST() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
 function minWage(date) { return date >= "2027-01-01" ? 10700 : 10320; }
@@ -156,6 +173,7 @@ exports.myAccount = onRequest(
             birthDate: v.birthDate || "", age: ageFrom(v.birthDate),
             addressGuide: v.addressGuide || "", employeeCount: v.employeeCount || "", zonecode: v.zonecode || "", intro: v.intro || "",
             marketingConsent: !!v.marketingConsent,
+            foreign: cleanForeign(v.foreign),
             bizType: v.bizType || "", address: v.address || "", addressDetail: v.addressDetail || "",
             bizVerified: !!(v.bizCheck && v.bizCheck.status === "nts_ok"),
           });
@@ -198,6 +216,7 @@ function publicJob(id, v) {
     headcount: v.headcount || "", description: v.description || "", dress: v.dress || "",
     skills: v.skills || [], perks: v.perks || "", transport: v.transport || "",
     address: v.address || "", contact: v.contact || "", status: v.status || "",
+    foreignOk: !!v.foreignOk, langs: Array.isArray(v.langs) ? v.langs : [],
     lat: typeof v.lat === "number" ? v.lat : null, lng: typeof v.lng === "number" ? v.lng : null,
     createdAt: v.createdAt && v.createdAt.toMillis ? v.createdAt.toMillis() : 0,
   };
@@ -292,6 +311,7 @@ exports.employerJobs = onRequest(
       schedule: (Array.isArray(body.schedule) ? body.schedule : []).slice(0, 8).map((x) => ({ t: clip(x && x.t, 5), w: clip(x && x.w, 40) })).filter((x) => /^\d{2}:\d{2}$/.test(x.t) && x.w),
       description: clip(body.description, 1000), address: finalAddress, transport: clip(body.transport, 20), perks: clip(body.perks, 300),
       contact: clip(body.contact, 20) || clip(emp.data.phone, 20),
+      foreignOk: !!body.foreignOk, langs: (Array.isArray(body.langs) ? body.langs : []).filter((l) => FX_LANGS.includes(l)).slice(0, 7),
       lat: pos ? pos.lat : null, lng: pos ? pos.lng : null,
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
     });
@@ -344,6 +364,7 @@ exports.updateProfile = onRequest(
         return res.status(400).json({ error: "이름·희망 지역·직종·요일·시간대를 모두 채워 주세요" });
       }
       Object.assign(upd, { name, regions, jobTypes, availableDays: days, availableTimes: times, intro: clip(b.intro, 200) });
+      if ("foreign" in b) upd.foreign = cleanForeign(b.foreign);
     }
     if (col === "employers" && body.store) {
       const b = body.store;
@@ -402,6 +423,10 @@ exports.applyJob = onRequest(
     const age = ageFrom(me.data.birthDate);
     if (age !== null && age < 18 && (job.data().end > "22:00" || job.data().end < job.data().start || job.data().start < "06:00")) {
       return res.status(400).json({ error: "만 18세 미만은 밤 10시~오전 6시 근무 공고에 지원할 수 없어요" });
+    }
+    const jt = String(job.data().jobType || "").replace(/^[^가-힣A-Za-z0-9]+/, "").trim();
+    if (fxStudent(me.data.foreign) && FX_BANNED[jt]) {
+      return res.status(400).json({ error: `유학생·어학연수생은 ${FX_BANNED[jt]} 일을 할 수 없어요. / Students (D-2, D-4) cannot do this work.` });
     }
     const prev = await appRef.get();
     if (prev.exists && prev.data().status !== "취소") return res.json({ ok: true, already: true });
