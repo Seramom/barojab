@@ -307,6 +307,23 @@ body{word-break:keep-all;}
         </div>
       </div>
     </div>
+    <div class="section-card" id="fx-job">
+      <div class="section-title"><span class="st-icon"></span>외국인 지원</div>
+      <label class="fx-on" style="display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="foreign-ok" style="margin-top:3px;width:18px;height:18px;accent-color:#7A3BFF"/><span><b style="font-weight:600">외국인도 지원할 수 있어요</b><span style="display:block;font-size:.82rem;color:var(--muted);margin-top:2px">공고에 "외국인 가능 · Foreigners welcome"으로 보여요.</span></span></label>
+      <div class="form-group" style="margin-top:14px">
+        <label class="form-label">이 언어를 하면 우대해요 (선택)</label>
+        <div class="tag-wrap" id="lang-wrap">
+          <div class="tag-chip" onclick="toggleTag(this)">영어</div>
+          <div class="tag-chip" onclick="toggleTag(this)">중국어</div>
+          <div class="tag-chip" onclick="toggleTag(this)">일본어</div>
+          <div class="tag-chip" onclick="toggleTag(this)">베트남어</div>
+          <div class="tag-chip" onclick="toggleTag(this)">러시아어</div>
+          <div class="tag-chip" onclick="toggleTag(this)">몽골어</div>
+          <div class="tag-chip" onclick="toggleTag(this)">우즈베크어</div>
+        </div>
+      </div>
+      <div id="fx-job-note" class="form-hint" style="line-height:1.55"></div>
+    </div>
     <div class="btn-wrap">
       <button class="btn-main" onclick="goStep(3)">다음: 업무 내용</button>
       <button class="btn-sub" onclick="goStep(1)">이전으로</button>
@@ -544,6 +561,8 @@ function collectJob() {
     transport: onText('#park-wrap')[0] || '',
     perks: document.getElementById('perks').value,
     contact: document.getElementById('contact').value,
+    foreignOk: document.getElementById('foreign-ok').checked,
+    langs: onText('#lang-wrap'),
   };
 }
 // 시간대별 하루 흐름 줄 추가/삭제
@@ -560,14 +579,23 @@ const escH = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
 function renderConfirm() {
   const j = collectJob();
   const rows = [['직종', j.jobType], ['근무일', j.date || '날짜를 골라 주세요'], ['근무 시간', `${j.start} ~ ${j.end} (${Math.round(hoursWorked()*10)/10}시간)`],
-    ['시급', '₩' + j.wage.toLocaleString()], ['모집 인원', j.headcount], ['하는 일', j.tasks.join(', ') || '-'], ['하루 흐름', j.schedule.map(x => x.t + ' ' + x.w).join(' / ') || '-'], ['위치', j.address || '입력해 주세요'], ['연락처', j.contact || '입력해 주세요']];
+    ['시급', '₩' + j.wage.toLocaleString()], ['모집 인원', j.headcount], ['하는 일', j.tasks.join(', ') || '-'], ['하루 흐름', j.schedule.map(x => x.t + ' ' + x.w).join(' / ') || '-'], ['외국인', [j.foreignOk ? '지원 가능' : '', j.langs.length ? j.langs.join('·') + ' 우대' : ''].filter(Boolean).join(' · ') || '-'], ['위치', j.address || '입력해 주세요'], ['연락처', j.contact || '입력해 주세요']];
   document.getElementById('confirm-list').innerHTML = rows.map(([k, v], i) =>
     `<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;${i < rows.length - 1 ? 'border-bottom:1px solid var(--border);' : ''}font-size:.88rem;"><span style="color:var(--muted);flex:none">${k}</span><span style="font-weight:700;text-align:right">${escH(v)}</span></div>`).join('');
   document.getElementById('preview-meta').textContent = `${j.address || '매장 위치'} · ${j.date} ${j.start}~${j.end}`;
   document.getElementById('preview-title').textContent = `${j.jobType} 단기 알바`;
 }
+// 외국인 지원: 유학생이 일할 수 없는 업종이면 미리 알려요
+function fxJobNote() {
+  const t = (selectedType || '').replace(/^[^가-힣A-Za-z]+/, '').trim(), el = document.getElementById('fx-job-note'), F = window.OJobForeign;
+  if (!el || !F) return;
+  el.innerHTML = F.BANNED[t] ? `유학생(D-2)·어학연수생(D-4)은 '${t}' 일을 할 수 없어요. 외국인 가능으로 올리면 영주·재외동포처럼 일에 제한이 없는 분만 지원할 수 있어요.`
+    : F.CAUTION[t] ? `유학생에게는 이렇게 안내돼요: ${F.CAUTION[t][0]}`
+    : '유학생은 근무 전에 출입국 시간제취업 허가가 필요해요. 지원자가 오면 필요한 서류를 지원자 카드에서 안내해 드려요.';
+}
+document.getElementById('fx-job').addEventListener('click', fxJobNote);
 const _goStep = goStep;
-goStep = function (n) { _goStep(n); if (n === 4) renderConfirm(); };
+goStep = function (n) { _goStep(n); if (n === 2) fxJobNote(); if (n === 4) renderConfirm(); };
 async function submitJob() {
   const j = collectJob(), msg = document.getElementById('submit-msg'), btn = document.getElementById('submit-btn');
   const fail = t => { msg.style.color = 'var(--a, #FF5C8A)'; msg.textContent = t; };
@@ -635,6 +663,7 @@ document.getElementById('addr-find').onclick = async () => {
     document.getElementById('addr').value = road + (extra ? ` (${extra})` : ''); pc.style.display = 'none'; document.getElementById('addr').dispatchEvent(new Event('input', { bubbles: true })); }, width: '100%', height: '100%' }).embed(pc);
 };
 </script>
+<script src="/foreign.js"></script>
 <script src="/pwa.js" defer></script>
 </body>
 </html>
