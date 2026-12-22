@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>OJOb — 일이 필요할 때, 사람이 필요할 때.</title>
+<title>OJOb — 일이 필요할 때, 사람이 필요할 때.</title><script src="/i18n.js"></script>
 <meta property="og:title" content="OJOb — 일이 필요할 때, 사람이 필요할 때."/>
 <meta name="description" content="가까운 일자리부터 경력이 확인된 알바까지. 지역 기반 단기 구인·구직 정보 플랫폼 OJOb."/>
 <meta property="og:type" content="website"/>
@@ -42,9 +42,16 @@ nav.solid{box-shadow:0 1px 0 rgba(0,0,0,.06);}
 .hero .hero-logo{height:clamp(72px,10vw,104px);margin-bottom:var(--s7);}
 .hero h1 .a{color:var(--p);}
 .hero p{margin-top:22px;font-size:clamp(1rem,2vw,1.25rem);color:var(--sub);}
-.fx-line{margin-top:var(--s5);display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:var(--s3) var(--s5);border:1px solid var(--line,#E5E8EB);border-radius:8px;color:var(--ink);font-size:.95rem;font-weight:600;text-decoration:none;max-width:100%;}
-.fx-line-en{font-size:.82rem;font-weight:400;color:var(--sub);}
-@media(hover:hover) and (pointer:fine){.fx-line:hover{border-color:var(--p);}}
+.fx-door{margin-top:var(--s4);width:100%;max-width:var(--col);text-align:left;border:1px solid var(--line,#E5E8EB);border-radius:12px;padding:var(--s5) var(--s6);background:#fff;}
+.fx-door-t{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px var(--s3);}
+.fx-door-t b{font-size:1.25rem;font-weight:700;color:var(--ink);}
+.fx-door-t span{font-size:.95rem;color:var(--sub);}
+.fx-door p{margin:6px 0 var(--s4);font-size:.95rem;color:var(--sub);}
+.fx-langs-row{display:grid;grid-template-columns:repeat(6,1fr);gap:var(--s2);}
+.fx-langs-row a{display:flex;align-items:center;justify-content:center;min-height:48px;padding:var(--s2) var(--s3);border:1px solid #D1D6DB;border-radius:8px;font-weight:600;font-size:1rem;color:var(--ink);text-decoration:none;transition:var(--press),border-color 150ms ease,background-color 150ms ease;}
+.fx-langs-row a:active{transform:scale(.97);}
+@media(hover:hover) and (pointer:fine){.fx-langs-row a:hover{border-color:var(--p);background:#F6F2FF;}}
+@media(max-width:720px){.fx-langs-row{grid-template-columns:repeat(3,1fr);}.fx-door{padding:var(--s5) var(--s4);}}
 .doors{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4);width:100%;max-width:var(--col);text-align:left;}
 .door{display:flex;flex-direction:column;border-radius:12px;padding:var(--s7);min-height:320px;transition:var(--press),box-shadow 250ms var(--ease-out),border-color 200ms ease;position:relative;z-index:1;}
 @media(hover:hover) and (pointer:fine){.d1:hover{border-color:#D6CCF0;box-shadow:0 1px 2px rgba(30,27,46,.04),0 18px 40px -14px rgba(30,27,46,.2);}.d2:hover{box-shadow:0 1px 2px rgba(30,27,46,.06),0 18px 40px -14px rgba(30,27,46,.36);}.door:hover .ar{transform:translateX(3px);}}
@@ -196,11 +203,18 @@ html.rv-ready .rv:not(.on){opacity:0;transform:translateY(var(--rv-y,12px));}
       <span class="dgo">사장님으로 시작하기 <svg class="ar" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     </a>
   </div>
-  <a href="signup.html?type=worker&amp;fx=1" class="fx-line rv">
-    <span>외국인·유학생도 가입할 수 있어요</span>
-    <span class="fx-line-en">Foreigners &amp; international students welcome — sign up in Korean and English</span>
-  </a>
-</section>
+  <div class="fx-door rv">
+    <div class="fx-door-t"><b>외국인·유학생</b><span class="notranslate">Foreigners &amp; international students</span></div>
+    <p>사용할 언어를 고르면 그 언어로 가입할 수 있어요.</p>
+    <div class="fx-langs-row notranslate">
+      <a href="signup.html?type=worker&amp;fx=1&amp;lang=en" lang="en">English</a>
+      <a href="signup.html?type=worker&amp;fx=1&amp;lang=zh" lang="zh">中文</a>
+      <a href="signup.html?type=worker&amp;fx=1&amp;lang=ja" lang="ja">日本語</a>
+      <a href="signup.html?type=worker&amp;fx=1&amp;lang=vi" lang="vi">Tiếng Việt</a>
+      <a href="signup.html?type=worker&amp;fx=1&amp;lang=th" lang="th">ไทย</a>
+      <a href="signup.html?type=worker&amp;fx=1&amp;lang=ko" lang="ko">한국어</a>
+    </div>
+  </div></section>
 
 <section class="feat" id="alba">
   <div class="in">

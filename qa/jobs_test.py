@@ -82,7 +82,7 @@ def fn(route):
 def ctx_for(b, pw, device, user, geo=None):
     opts = dict(pw.devices[device]) if device else {'viewport': {'width': 1280, 'height': 800}}
     if geo: opts.update(geolocation=geo, permissions=['geolocation'])
-    c = b.new_context(**opts)
+    c = b.new_context(**{**(opts), 'locale': 'ko-KR'})
     c.add_init_script(f"window.__user = {json.dumps(user)};")
     c.route('**/firebase-app.js', lambda r: r.fulfill(body=FIREBASE_APP, content_type='application/javascript'))
     c.route('**/firebase-auth.js', lambda r: r.fulfill(body=AUTH, content_type='application/javascript'))

@@ -53,7 +53,7 @@ def fn(route):
     return J({}, 404)
 
 def ctx(b, pw, device, user):
-    c = b.new_context(**(dict(pw.devices[device]) if device else {'viewport': {'width': 1280, 'height': 800}}))
+    c = b.new_context(**{**((dict(pw.devices[device]) if device else {'viewport': {'width': 1280, 'height': 800}})), 'locale': 'ko-KR'})
     c.add_init_script(f"window.__user = {json.dumps(user)};")
     c.route('**/firebase-app.js', lambda r: r.fulfill(body=FIREBASE_APP, content_type='application/javascript'))
     c.route('**/firebase-auth.js', lambda r: r.fulfill(body=AUTH, content_type='application/javascript'))

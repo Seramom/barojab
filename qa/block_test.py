@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 srv = subprocess.Popen(['python3','-m','http.server','8769','-d',ROOT],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1)
 B='http://localhost:8769'; res=[]
 def ctx(b, dev):
-    c=b.new_context(**(dict(pw.devices[dev]) if dev else {}))
+    c=b.new_context(**{**((dict(pw.devices[dev]) if dev else {})), 'locale': 'ko-KR'})
     c.route('**/firebase-app.js', lambda r: r.fulfill(body=FIREBASE_APP, content_type='application/javascript'))
     c.route('**/firebase-firestore.js', lambda r: r.fulfill(body=FIRESTORE, content_type='application/javascript'))
     c.route('https://cdn.portone.io/**', lambda r: r.fulfill(body=PORTONE.replace("const mobile = /Mobi|Android|iPhone|iPad/.test(navigator.userAgent);","const mobile=false;"), content_type='application/javascript'))

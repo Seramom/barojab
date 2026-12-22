@@ -30,7 +30,10 @@
     '포장·검수': ['제조업 공장이라면 TOPIK 4급 이상만 일할 수 있어요.', 'In manufacturing, TOPIK level 4 or higher is required.'] };
 
   const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const bi = (ko, en) => `${ko}<span class="fx-en">${en}</span>`;
+  // 다른 언어를 고른 경우엔 한국어만 그리고, i18n.js가 고른 언어로 바꿔요
+  const L = (window.OJobI18n && window.OJobI18n.lang) || 'ko';
+  const bi = (ko, en) => L === 'ko' ? `${ko}<span class="fx-en">${en}</span>` : ko;
+  const lb = (ko, en) => L === 'ko' ? `${ko} / ${en}` : ko;
   const isStudent = f => !!(f && f.on && (f.status === 'student' || f.status === 'trainee'));
   const ruleOf = f => !isStudent(f) ? null : RULES[f.status === 'trainee' ? 'trainee' : f.course] || null;
   const baseType = t => String(t || '').replace(/^[^가-힣A-Za-z0-9]+/, '').trim();
@@ -107,24 +110,24 @@
       <label class="fx-on"><input type="checkbox" class="fx-toggle"${v.on ? ' checked' : ''}/> <span>${bi('외국인이에요', 'I am a foreign national')}</span></label>
       <div class="fx-body"${v.on ? '' : ' hidden'}>
         <label class="fx-f"><span class="fx-l">${bi('체류 구분', 'Visa status')}</span>
-          <select class="fx-status">${opt('', v.status, '골라 주세요 / Select')}${Object.entries(STATUS).map(([k, s]) => opt(k, v.status, `${s.ko} / ${s.en}`)).join('')}</select></label>
+          <select class="fx-status">${opt('', v.status, lb('골라 주세요', 'Select'))}${Object.entries(STATUS).map(([k, s]) => opt(k, v.status, lb(s.ko, s.en))).join('')}</select></label>
         <div class="fx-stu"${isStudent(v) ? '' : ' hidden'}>
           <label class="fx-f fx-course-f"${v.status === 'student' ? '' : ' hidden'}><span class="fx-l">${bi('과정·학년', 'Program / year')}</span>
-            <select class="fx-course">${opt('', v.course, '골라 주세요 / Select')}${['assoc', 'ba12', 'ba34', 'grad'].map(k => opt(k, v.course, `${RULES[k].ko} / ${RULES[k].en}`)).join('')}</select></label>
+            <select class="fx-course">${opt('', v.course, lb('골라 주세요', 'Select'))}${['assoc', 'ba12', 'ba34', 'grad'].map(k => opt(k, v.course, lb(RULES[k].ko, RULES[k].en))).join('')}</select></label>
           <label class="fx-f"><span class="fx-l">${bi('TOPIK 급수', 'TOPIK level')}</span>
-            <select class="fx-topik">${opt('0', v.topik || 0, '없음 / None')}${[1, 2, 3, 4, 5, 6].map(n => opt(n, v.topik, `${n}급 / Level ${n}`)).join('')}</select>
+            <select class="fx-topik">${opt('0', v.topik || 0, lb('없음', 'None'))}${[1, 2, 3, 4, 5, 6].map(n => opt(n, v.topik, lb(`${n}급`, `Level ${n}`))).join('')}</select>
             <small class="fx-h">${bi('사회통합프로그램(KIIP) 단계도 같은 숫자로 골라 주세요.', 'If you have KIIP, choose the same level number.')}</small></label>
           <label class="fx-chk"><input type="checkbox" class="fx-bonus"${v.bonus ? ' checked' : ''}/> <span>${bi('인증대학 재학 또는 성적 우수 (주 5시간 추가)', 'Certified university or high GPA (+5 hours/week)')}</span></label>
           <label class="fx-f"><span class="fx-l">${bi('시간제취업 허가', 'Part-time work permit')}</span>
-            <select class="fx-permit">${opt('no', v.permit, '아직 안 받았어요 / Not yet')}${opt('yes', v.permit, '받았어요 / Approved')}</select></label>
+            <select class="fx-permit">${opt('no', v.permit, lb('아직 안 받았어요', 'Not yet'))}${opt('yes', v.permit, lb('받았어요', 'Approved'))}</select></label>
           <label class="fx-f"><span class="fx-l">${bi('지금 허가받고 일하는 곳', 'Places you work now with a permit')}</span>
-            <select class="fx-places">${opt('0', v.places || 0, '없음 / None')}${opt('1', v.places, '1곳 / 1 place')}${opt('2', v.places, '2곳 / 2 places')}</select></label>
+            <select class="fx-places">${opt('0', v.places || 0, lb('없음', 'None'))}${opt('1', v.places, lb('1곳', '1 place'))}${opt('2', v.places, lb('2곳', '2 places'))}</select></label>
           <div class="fx-cap"></div>
         </div>
         <label class="fx-f"><span class="fx-l">${bi('한국어 실력', 'Korean level')}</span>
-          <select class="fx-korean">${opt('', v.korean, '골라 주세요 / Select')}${Object.entries(KOREAN).map(([k, [ko, en]]) => opt(k, v.korean, `${ko} / ${en}`)).join('')}</select></label>
+          <select class="fx-korean">${opt('', v.korean, lb('골라 주세요', 'Select'))}${Object.entries(KOREAN).map(([k, [ko, en]]) => opt(k, v.korean, lb(ko, en))).join('')}</select></label>
         <div class="fx-f"><span class="fx-l">${bi('할 수 있는 언어 (여러 개)', 'Languages you speak')}</span>
-          <div class="fx-langs">${LANGS.map(([ko, en]) => `<label class="fx-lang"><input type="checkbox" value="${ko}"${langs.includes(ko) ? ' checked' : ''}/><span>${ko}<span class="fx-en">${en}</span></span></label>`).join('')}</div></div>
+          <div class="fx-langs">${LANGS.map(([ko, en]) => `<label class="fx-lang"><input type="checkbox" value="${ko}"${langs.includes(ko) ? ' checked' : ''}/><span>${bi(ko, en)}</span></label>`).join('')}</div></div>
         <p class="fx-h">${bi('외국인등록번호·여권번호는 받지 않아요. 사장님에게는 체류 구분과 한국어·언어만 보여요.', 'We never ask for your ARC or passport number. Employers only see your visa type and languages.')}</p>
       </div></div>`;
   }
@@ -140,9 +143,10 @@
   }
   function error(f) {
     if (!f || !f.on) return '';
-    if (!f.status) return '체류 구분을 골라 주세요. / Please choose your visa status.';
-    if (f.status === 'student' && !f.course) return '과정·학년을 골라 주세요. / Please choose your program.';
-    if (!f.korean) return '한국어 실력을 골라 주세요. / Please choose your Korean level.';
+    const E = (ko, en) => L === 'ko' ? `${ko} / ${en}` : ((window.OJobI18n && OJobI18n.t(ko)) || ko);
+    if (!f.status) return E('체류 구분을 골라 주세요.', 'Please choose your visa status.');
+    if (f.status === 'student' && !f.course) return E('과정·학년을 골라 주세요.', 'Please choose your program.');
+    if (!f.korean) return E('한국어 실력을 골라 주세요.', 'Please choose your Korean level.');
     return '';
   }
   function wire(root) {

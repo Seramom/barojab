@@ -101,6 +101,7 @@ nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-con
 <link rel="stylesheet" href="/ui.css"/>
 <style>#fx-fl[hidden]{display:none}.fx-mini{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:4px;background:#F6F2FF;color:#5A22D6;font-size:.72rem;font-weight:600;vertical-align:2px}
 .fl-k .fx-en,#fx-chips .fx-en{display:block;font-size:.72em;font-weight:400;opacity:.75;line-height:1.2}</style>
+<script src="/i18n.js"></script>
 <script src="/foreign.js"></script>
 </head>
 <body>
@@ -193,7 +194,7 @@ nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-con
   </div>
 
   <!-- ───────── 사장님 홈 ───────── -->
-  <div id="employer" style="display:none">
+  <div id="employer" data-i18n-skip style="display:none">
     <div class="row">
       <div class="hello"><span id="e-name"></span> 사장님, 반가워요<small id="e-sub"></small></div>
       <span class="badge">사장님</span>
@@ -337,6 +338,7 @@ function renderJobs() {
     return;
   }
   box.innerHTML = `<h3 style="margin-bottom:6px">공고 ${list.length}개</h3>` + list.map(j => jobCard(j)).join('')
+    + (window.OJobI18n && OJobI18n.lang !== 'ko' ? '<p style="font-size:.75rem;color:var(--sub);margin-top:12px">공고 내용은 사장님이 한국어로 적어요.</p>' : '')
     + '<p style="font-size:.75rem;color:var(--sub);margin-top:12px">공고를 누르면 자세한 내용이 보여요. 지원하면 사장님이 내 프로필·경력을 보고 연락해요. 근로계약과 급여는 사장님과 직접 진행해요.</p>';
 }
 // 날짜·시간대 필터

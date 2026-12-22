@@ -353,6 +353,7 @@ body{word-break:keep-all;}
 <meta name="apple-mobile-web-app-title" content="OJOb"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"/>
+<script src="/i18n.js"></script>
 <link rel="stylesheet" href="/fonts/pretendard.css"/>
 <link rel="stylesheet" href="/ui.css"/>
 </head>
@@ -423,6 +424,7 @@ body{word-break:keep-all;}
           <input type="tel" class="form-input" id="phone-input" placeholder="010-0000-0000" oninput="formatPhone(this)" autocomplete="tel"/>
         </div>
         <button class="btn-idv" id="btn-idv" onclick="startIdentityVerification()">간편 본인인증 하기</button>
+        <div class="form-hint" id="idv-fx" style="display:none">외국인은 외국인등록증과 본인 명의 한국 휴대폰이 있으면 PASS로 인증할 수 있어요.</div>
         <div class="form-hint" id="idv-status"></div>
       </div>
       <div class="btn-wrap">
@@ -468,7 +470,7 @@ body{word-break:keep-all;}
     </div>
 
     <!-- ── STEP 2 (사업주): 사업자 인증 ── -->
-    <div class="step" id="step-2-employer">
+    <div class="step" id="step-2-employer" data-i18n-skip>
       <div class="step-inner">
         <div class="step-icon"></div>
         <div class="step-title">사업자 정보를<br/>확인해요</div>
@@ -549,7 +551,7 @@ body{word-break:keep-all;}
     </div>
 
     <!-- ── STEP 3 (사업주): 매장 기본정보 ── -->
-    <div class="step" id="step-3-employer">
+    <div class="step" id="step-3-employer" data-i18n-skip>
       <div class="step-inner">
         <div class="step-icon"></div>
         <div class="step-title">매장 정보를<br/>알려주세요</div>
@@ -588,7 +590,7 @@ body{word-break:keep-all;}
     <!-- ── STEP 4 (구직자): 근무 가능 시간대 ── -->
     <div class="step" id="step-4-worker">
       <div class="step-inner">
-        <div class="step-icon">⏰</div>
+        <div class="step-icon"></div>
         <div class="step-title">언제 일할 수 있어요?</div>
         <div class="step-desc">근무 가능한 시간대를 선택해주세요. 복수 선택 가능해요.</div>
         <div class="form-group">
@@ -622,7 +624,7 @@ body{word-break:keep-all;}
     </div>
 
     <!-- ── STEP 4 (사업주): 매장 주소 ── -->
-    <div class="step" id="step-4-employer">
+    <div class="step" id="step-4-employer" data-i18n-skip>
       <div class="step-inner">
         <div class="step-icon"></div>
         <div class="step-title">매장 주소를<br/>알려주세요</div>
@@ -670,7 +672,7 @@ body{word-break:keep-all;}
     </div>
 
     <!-- ── STEP 5 (사업주): 매장 사진 ── -->
-    <div class="step" id="step-5-employer">
+    <div class="step" id="step-5-employer" data-i18n-skip>
       <div class="step-inner">
         <div class="step-icon"></div>
         <div class="step-title">매장 사진을<br/>올려주세요</div>
@@ -723,7 +725,7 @@ body{word-break:keep-all;}
       </div>
     </div>
 
-    <div class="step" id="step-6-employer">
+    <div class="step" id="step-6-employer" data-i18n-skip>
       <div class="step-inner">
         <div class="step-icon"></div>
         <div class="step-title">약관에<br/>동의해주세요</div>
@@ -941,14 +943,14 @@ function collectStepData(step) {
     data.managerRole = document.querySelector('#step-2-employer .tag-chip.on')?.textContent?.trim() || '';
   } else if (step === 3 && isWorker) {
     data.regions = [...document.querySelectorAll('#region-tags .tag-chip')].map(t => t.dataset.v || t.textContent.replace('×','').trim());
-    data.jobTypes = [...document.querySelectorAll('#job-wrap .tag-chip.on')].map(t => t.textContent.trim());
+    data.jobTypes = [...document.querySelectorAll('#job-wrap .tag-chip.on')].map(t => (window.koT ? koT(t) : t.textContent.trim()));
   } else if (step === 3 && !isWorker) {
     data.storeName = document.querySelector('#step-3-employer input[placeholder="예: 강남 이탈리안 레스토랑"]')?.value || '';
     data.bizType = document.querySelector('.biz-chip.on .bc-text')?.textContent?.trim() || '';
     data.employeeCount = document.querySelector('.emp-chip.on')?.textContent?.trim() || '';
   } else if (step === 4 && isWorker) {
-    data.availableDays = [...document.querySelectorAll('#step-4-worker .tag-wrap .tag-chip.on')].map(t => t.textContent.trim());
-    data.availableTimes = [...document.querySelectorAll('.time-chip.on')].map(t => t.querySelector('.tc-t')?.textContent.trim());
+    data.availableDays = [...document.querySelectorAll('#step-4-worker .tag-wrap .tag-chip.on')].map(t => (window.koT ? koT(t) : t.textContent.trim()));
+    data.availableTimes = [...document.querySelectorAll('.time-chip.on')].map(t => { const e = t.querySelector('.tc-t'); return e ? (window.koT ? koT(e) : e.textContent.trim()) : undefined; });
   } else if (step === 4 && !isWorker) {
     data.address = window._addr?.address || '';
     data.zonecode = window._addr?.zonecode || '';
@@ -1284,11 +1286,11 @@ function collectWorkerData() {
   // 지역
   const regionTags = [...document.querySelectorAll('#region-tags .tag-chip')].map(t => t.dataset.v || t.textContent.replace('×','').trim());
   // 희망직종
-  const jobTypes = [...document.querySelectorAll('#job-wrap .tag-chip.on')].map(t => t.textContent.trim());
+  const jobTypes = [...document.querySelectorAll('#job-wrap .tag-chip.on')].map(t => (window.koT ? koT(t) : t.textContent.trim()));
   // 요일
-  const days = [...document.querySelectorAll('#step-4-worker .tag-wrap .tag-chip.on')].map(t => t.textContent.trim());
+  const days = [...document.querySelectorAll('#step-4-worker .tag-wrap .tag-chip.on')].map(t => (window.koT ? koT(t) : t.textContent.trim()));
   // 시간대
-  const times = [...document.querySelectorAll('.time-chip.on')].map(t => t.querySelector('.tc-t')?.textContent.trim());
+  const times = [...document.querySelectorAll('.time-chip.on')].map(t => { const e = t.querySelector('.tc-t'); return e ? (window.koT ? koT(e) : e.textContent.trim()) : undefined; });
   // 경력
   const careerEl = document.querySelector('.career-opt.selected .co-title');
 
@@ -1469,7 +1471,7 @@ showStep(0);
   };
 </script>
 <script src="/foreign.js"></script>
-<script>(function(){ const b = document.getElementById('fx-signup'); if (b && window.OJobForeign) { b.innerHTML = OJobForeign.form(); OJobForeign.wire(b); if (new URLSearchParams(location.search).get('fx') === '1') { const t = b.querySelector('.fx-toggle'); t.checked = true; t.dispatchEvent(new Event('change', { bubbles: true })); } } })();</script>
+<script>(function(){ const b = document.getElementById('fx-signup'); if (b && window.OJobForeign) { const fxOn = () => { const t = b.querySelector('.fx-toggle'); const h = document.getElementById('idv-fx'); if (h) h.style.display = (t && t.checked) || (window.OJobI18n && OJobI18n.lang !== 'ko') ? '' : 'none'; }; b.addEventListener('change', fxOn); setTimeout(fxOn, 0); b.innerHTML = OJobForeign.form(); OJobForeign.wire(b); if (new URLSearchParams(location.search).get('fx') === '1') { const t = b.querySelector('.fx-toggle'); t.checked = true; t.dispatchEvent(new Event('change', { bubbles: true })); } } })();</script>
 <script src="/pwa.js" defer></script>
 </body>
 </html>
