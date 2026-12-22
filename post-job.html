@@ -189,7 +189,18 @@ body{word-break:keep-all;}
         <div class="tag-chip" onclick="selectJobType(this)">📦 물류·배송</div>
         <div class="tag-chip" onclick="selectJobType(this)">🎤 이벤트·행사</div>
         <div class="tag-chip" onclick="selectJobType(this)">💼 사무보조</div>
-        <div class="tag-chip" onclick="selectJobType(this)">기타</div>
+        <div class="tag-chip" onclick="selectJobType(this)">🏪 편의점</div>
+        <div class="tag-chip" onclick="selectJobType(this)">🛒 마트·진열</div>
+        <div class="tag-chip" onclick="selectJobType(this)">🙋 안내·고객응대</div>
+        <div class="tag-chip" onclick="selectJobType(this)">🧹 청소·정리</div>
+        <div class="tag-chip" onclick="selectJobType(this)">🎁 포장·검수</div>
+        <div class="tag-chip" onclick="selectJobType(this)">📣 판촉·홍보</div>
+        <div class="tag-chip" onclick="selectJobType(this)">🏨 숙박·호텔</div>
+        <div class="tag-chip" onclick="selectJobType(this)" id="type-etc">기타 (직접 입력)</div>
+      </div>
+      <div id="etc-box" style="display:none;margin-top:12px">
+        <input type="text" class="form-input" id="etc-type" maxlength="20" placeholder="어떤 일인지 짧게 적어 주세요. 예: 아쿠아리움 안내데스크"/>
+        <div class="form-hint">적은 그대로 공고 제목과 직종에 보여요. 20자까지.</div>
       </div>
     </div>
 
@@ -409,10 +420,20 @@ function goStep(n) {
 function selectJobType(el) {
   document.querySelectorAll('#job-type-wrap .tag-chip').forEach(c => c.classList.remove('on'));
   el.classList.add('on');
-  selectedType = el.textContent.trim();
+  const etc = el.id === 'type-etc', box = document.getElementById('etc-box');
+  box.style.display = etc ? 'block' : 'none';
+  if (etc) { const inp = document.getElementById('etc-type'); setTimeout(() => inp.focus(), 50); selectedType = inp.value.trim() || '기타'; }
+  else selectedType = el.textContent.trim();
   document.getElementById('preview-title').textContent = selectedType + ' 스태프';
   document.getElementById('confirm-type').textContent = selectedType;
 }
+
+document.getElementById('etc-type').addEventListener('input', e => {
+  if (!document.getElementById('type-etc').classList.contains('on')) return;
+  selectedType = e.target.value.trim() || '기타';
+  document.getElementById('preview-title').textContent = selectedType + ' 스태프';
+  document.getElementById('confirm-type').textContent = selectedType;
+});
 
 let urgency = 'today';
 function selectUrgency(el, type) {
@@ -521,6 +542,7 @@ goStep = function (n) { _goStep(n); if (n === 4) renderConfirm(); };
 async function submitJob() {
   const j = collectJob(), msg = document.getElementById('submit-msg'), btn = document.getElementById('submit-btn');
   const fail = t => { msg.style.color = 'var(--a, #FF5C8A)'; msg.textContent = t; };
+  if (document.getElementById('type-etc').classList.contains('on') && !document.getElementById('etc-type').value.trim()) return fail("'기타'를 골랐다면 어떤 일인지 적어 주세요. 예: 아쿠아리움 안내데스크");
   if (!j.date) return fail('근무 날짜를 골라 주세요.');
   if (j.wage < minWage()) return fail(`시급은 최저임금 ${minWage().toLocaleString()}원 이상이어야 해요.`);
   if (!j.description.trim()) return fail('주요 업무를 입력해 주세요.');

@@ -254,7 +254,7 @@ document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () =>
 
 // ── 알바생: 근처 공고 ──
 let jobs = [], maxKm = 5, myPos = null, jobType = '';
-const JOB_ICON = { '카페':'☕','음식점':'🍽️','편의점':'🏪','판매':'🛍️','사무':'💼','행사':'🎪','물류':'📦' };
+const JOB_ICON = { '카페':'☕','홀서빙':'🍽️','음식점':'🍽️','주방':'🍳','배달':'🚴','편의점':'🏪','마트':'🛒','판매':'🛍️','안내':'🙋','응대':'🙋','청소':'🧹','포장':'🎁','판촉':'📣','숙박':'🏨','호텔':'🏨','사무':'💼','행사':'🎤','물류':'📦','교육':'🎓' };
 function km(a, b) {
   const R = 6371, r = x => x * Math.PI / 180;
   const dLat = r(b.lat - a.lat), dLng = r(b.lng - a.lng);
@@ -609,6 +609,13 @@ function showEmployerInfo() {
   const a = window._meE;
   $('e-name').textContent = a.storeName || a.name || '';
   $('e-sub').textContent = a.address ? '📍 ' + a.address : '';
+  // 매장 주소에 매장 이름만 들어가 있으면 지도·거리가 틀려요 → 고치라고 안내
+  const looksAddr = /(로|길)\s*\d|(동|읍|면|리|가)\s+\d|\d+\s*번(지|길)/.test(a.address || '');
+  let w = $('e-addr-warn');
+  if (!looksAddr && a.status === '가입완료') {
+    if (!w) { w = document.createElement('div'); w.id = 'e-addr-warn'; $('e-sub').after(w); }
+    w.innerHTML = `<div style="margin-top:10px;padding:12px 14px;border-radius:12px;background:#FFF4E5;color:#8A4B00;font-size:.84rem;line-height:1.5">매장 주소가 <b>${esc(a.address || '비어 있음')}</b>(으)로 돼 있어서 알바생 화면의 지도와 거리가 정확하지 않아요. <button onclick="document.querySelector('.tab[data-p=e-store]').click();editStore()" style="margin-top:8px;display:block;border:0;border-radius:8px;padding:8px 12px;background:#8A4B00;color:#fff;font-weight:700;cursor:pointer">매장 주소 고치기</button></div>`;
+  } else if (w) w.remove();
   kv('e-kv', [['매장 이름', a.storeName], ['업종', a.bizType], ['주소', [a.address, a.addressDetail].filter(Boolean).join(' ')], ['찾아오는 방법', a.addressGuide], ['매장 소개', a.intro],
     ['직원 수', a.employeeCount], ['대표자', a.name], ['사업자 확인', a.bizVerified ? '국세청 확인 완료' : '확인 대기'], ['가입 상태', a.status === '가입완료' ? '가입 완료' : '가입 진행 중']]);
 }

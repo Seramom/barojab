@@ -21,7 +21,7 @@ state = {'jobs': [], 'n': 0}
 EMP = '+821011112222'
 ACCOUNTS = {
   'tok-' + EMP: [{'id': 'e1', 'type': 'employer', 'name': '김사장', 'storeName': '친구네 카페', 'status': '가입완료', 'bizType': '카페', 'address': '서울 마포구 상암산로1길 52', 'addressDetail': '1층', 'bizVerified': True}],
-  'tok-+821055556666': [{'id': 'e9', 'type': 'employer', 'name': '이겸업', 'storeName': '겸업 분식', 'status': '가입완료', 'bizType': '음식점', 'address': '서울 송파구 오금로 11', 'bizVerified': True},
+  'tok-+821055556666': [{'id': 'e9', 'type': 'employer', 'name': '이겸업', 'storeName': '겸업 분식', 'status': '가입완료', 'bizType': '음식점', 'address': '겸업 분식', 'bizVerified': True},
                         {'id': 'w9', 'type': 'worker', 'name': '이겸업', 'status': '가입완료', 'regions': ['송파구'], 'jobTypes': ['카페'], 'availableDays': [], 'availableTimes': []}],
   'tok-+821033334444': [{'id': 'w1', 'type': 'worker', 'name': '박알바', 'status': '가입완료', 'regions': ['마포구'], 'jobTypes': ['카페'], 'availableDays': [], 'availableTimes': []}],
 }
@@ -99,6 +99,9 @@ def run(pw, label, device):
     c = ctx_for(b, pw, device, EMP); pg = c.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(BASE + '/post-job.html'); pg.wait_for_timeout(500)
     ok('로그인 안내창 안 뜸', not pg.locator('#gate-modal.show').count())
+    pg.click('#type-etc')
+    ok('기타 고르면 직접 입력 칸', pg.is_visible('#etc-type'))
+    pg.fill('#etc-type', '아쿠아리움 안내데스크')
     pg.fill('#start-time', '18:00'); pg.fill('#end-time', '23:00')
     pg.locator('#form-1 .btn-main').click()
     pg.fill('#hourly-pay', '9000'); pg.locator('#hourly-pay').dispatch_event('input')
@@ -121,7 +124,7 @@ def run(pw, label, device):
     ok('주소 찾기로 채움', pg.input_value('#addr').startswith('서울 마포구 상암산로1길 52'))
     pg.locator('#form-3 .btn-main').click()
     pg.click('#submit-btn'); pg.wait_for_selector('#success-modal.show', timeout=5000)
-    ok('공고 저장됨', len(state['jobs']) == 1 and state['jobs'][0]['wage'] == 13600 and state['jobs'][0]['date'] == TODAY and state['jobs'][0]['contact'] == '010-1111-2222')
+    ok('공고 저장됨', len(state['jobs']) == 1 and state['jobs'][0]['wage'] == 13600 and state['jobs'][0]['date'] == TODAY and state['jobs'][0]['contact'] == '010-1111-2222' and state['jobs'][0]['jobType'] == '아쿠아리움 안내데스크')
     pg.screenshot(path=f'{OUT}/jobs-{label}-1posted.png')
     # 2) 사장님 내 공고
     pg.goto(BASE + '/app.html'); pg.wait_for_selector('#e-joblist .job', timeout=5000)
@@ -212,6 +215,7 @@ def run(pw, label, device):
     # 5) 같은 번호로 사장님·알바 둘 다 가입: 오가기
     c = ctx_for(b, pw, device, '+821055556666'); pg = c.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(BASE + '/app.html'); pg.wait_for_selector('#role-switch:visible', timeout=5000)
+    ok('매장 주소가 이름뿐이면 고치기 안내', pg.is_visible('#e-addr-warn') and '매장 주소 고치기' in pg.inner_text('#e-addr-warn'))
     ok('사장님 화면에서 알바로 보기', pg.is_visible('#employer') and pg.inner_text('#role-switch') == '알바로 보기')
     pg.click('#role-switch'); pg.wait_for_selector('#worker', state='visible', timeout=5000)
     ok('알바 화면으로 전환', pg.is_visible('#worker') and pg.inner_text('#role-switch') == '사장님으로 보기')
