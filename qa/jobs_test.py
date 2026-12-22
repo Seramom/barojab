@@ -41,7 +41,7 @@ def fn(route):
             for a in state['apps']:
                 if a['jobId'] == b['jobId'] and a['w'] == wtok: a['status'] = '취소'
             return J({'ok': True})
-        state['apps'] = [a for a in state['apps'] if not (a['jobId'] == b['jobId'] and a['w'] == wtok)] + [{'id': 'a%d' % len(state['apps']), 'jobId': b['jobId'], 'w': wtok, 'status': '지원'}]
+        state['apps'] = [a for a in state['apps'] if not (a['jobId'] == b['jobId'] and a['w'] == wtok)] + [{'id': 'a%d' % len(state['apps']), 'jobId': b['jobId'], 'w': wtok, 'status': '지원', 'message': b.get('message', '')}]
         return J({'ok': True})
     if url.endswith('deleteAccount'):
         b = json.loads(req.post_data or '{}')
@@ -62,7 +62,7 @@ def fn(route):
             out = []
             for j in state['jobs']:
                 if j['owner'] != tok: continue
-                apps = [{'appId': a['id'], 'name': W['name'], 'age': 26, 'photo': state.get('photo', ''), 'phone': '010-3333-4444', 'jobTypes': W['jobTypes'], 'availableDays': ['화'], 'availableTimes': ['저녁'], 'careers': state.get('careers', [])} for a in state['apps'] if a['jobId'] == j['id'] and a['status'] != '취소']
+                apps = [{'appId': a['id'], 'name': W['name'], 'age': 26, 'photo': state.get('photo', ''), 'phone': '010-3333-4444', 'jobTypes': W['jobTypes'], 'availableDays': ['화'], 'availableTimes': ['저녁'], 'careers': state.get('careers', []), 'regions': (state.get('basic') or {}).get('regions', ['마포구']), 'intro': (state.get('basic') or {}).get('intro', ''), 'message': a.get('message', ''), 'at': 1797900000000} for a in state['apps'] if a['jobId'] == j['id'] and a['status'] != '취소']
                 out.append({**j, 'applicants': apps})
             return J({'jobs': out[::-1]})
         b = json.loads(req.post_data or '{}')
@@ -107,6 +107,9 @@ def run(pw, label, device):
     pg.fill('#hourly-pay', '9000'); pg.locator('#hourly-pay').dispatch_event('input')
     pg.locator('#form-2 .btn-main').click()
     pg.fill('#desc', '음료 제조와 손님 응대')
+    pg.locator('#task-wrap .tag-chip', has_text='손님 응대').click(); pg.locator('#task-wrap .tag-chip', has_text='청소·정리').click()
+    pg.click('#sched-add'); pg.locator('#sched-rows .sched-row input[type=text]').first.fill('출근·인수인계')
+    pg.click('#sched-add'); pg.locator('#sched-rows .sched-row input[type=time]').nth(1).fill('21:00'); pg.locator('#sched-rows .sched-row input[type=text]').nth(1).fill('마감 정리')
     ok('주소 자동 입력', pg.input_value('#addr') == '서울 마포구 상암산로1길 52 1층')
     ok('연락처 자동 입력', pg.input_value('#contact') == '010-1111-2222')
     pg.locator('#form-3 .btn-main').click()
@@ -125,6 +128,7 @@ def run(pw, label, device):
     pg.locator('#form-3 .btn-main').click()
     pg.click('#submit-btn'); pg.wait_for_selector('#success-modal.show', timeout=5000)
     ok('공고 저장됨', len(state['jobs']) == 1 and state['jobs'][0]['wage'] == 13600 and state['jobs'][0]['date'] == TODAY and state['jobs'][0]['contact'] == '010-1111-2222' and state['jobs'][0]['jobType'] == '아쿠아리움 안내데스크')
+    ok('하는 일·하루 흐름 저장', state['jobs'][0].get('tasks') == ['손님 응대', '청소·정리'] and [x['w'] for x in state['jobs'][0].get('schedule', [])] == ['출근·인수인계', '마감 정리'] and state['jobs'][0]['schedule'][0]['t'] == '18:00')
     pg.screenshot(path=f'{OUT}/jobs-{label}-1posted.png')
     # 2) 사장님 내 공고
     pg.goto(BASE + '/app.html'); pg.wait_for_selector('#e-joblist .job', timeout=5000)
@@ -146,8 +150,18 @@ def run(pw, label, device):
     ok('5km 밖이면 안 보임', pg.locator('#job-list .job').count() == 0)
     pg.locator('#dist-chips .chip[data-km="10"]').click()
     ok('10km면 보임', pg.locator('#job-list .job').count() == 1)
+    pg.locator('#date-chips .chip[data-d="tomorrow"]').click()
+    ok('내일 필터면 안 보임', pg.locator('#job-list .job').count() == 0 and '내일' in pg.inner_text('#job-list'))
+    pg.locator('#date-chips .chip[data-d="today"]').click()
+    ok('오늘 필터면 보임', pg.locator('#job-list .job').count() == 1)
+    pg.locator('#time-chips .chip[data-b="m"]').click()
+    ok('오전 필터면 안 보임', pg.locator('#job-list .job').count() == 0)
+    pg.locator('#time-chips .chip[data-b="e"]').click()
+    ok('저녁 필터면 보임', pg.locator('#job-list .job').count() == 1)
+    pg.locator('#date-chips .chip[data-d=""]').click(); pg.locator('#time-chips .chip[data-b=""]').click()
     pg.locator('#job-list .job').first.click()
     ok('매장 사진·지도·길찾기', pg.locator('#job-list .job.open .store .bg').count() == 1 and 'openstreetmap' in (pg.get_attribute('#job-list .job.open iframe', 'src') or '') and pg.locator('#job-list .job.open a[href*="map.kakao.com/link/to/"]').count() == 1 and '상암역 2번 출구' in pg.inner_text('#job-list .job.open .more'))
+    ok('상세에 업무·하루 흐름', '청소·정리' in pg.inner_text('#job-list .job.open .more') and '마감 정리' in pg.inner_text('#job-list .job.open .jd-s'))
     ok('사장님으로도 가입 안내', pg.get_attribute('#role-switch', 'href') == 'signup.html?type=employer' and '사장님으로도' in pg.inner_text('#role-switch'))
     ok('상세·지원·전화 버튼', pg.locator('#job-list .job.open button', has_text='지원하기').count() == 1 and pg.locator('#job-list .job.open a[href="tel:01011112222"]').count() == 1 and '음료 제조' in pg.inner_text('#job-list .job.open .more'))
     pg.evaluate("document.getElementById('pwa-banner') && document.getElementById('pwa-banner').remove()"); pg.screenshot(path=f'{OUT}/jobs-{label}-3worker.png', full_page=True)
@@ -166,13 +180,14 @@ def run(pw, label, device):
     ok('프로필 경력 저장·표시', state.get('careers') and state['careers'][0]['place'] == '스타벅스 상암점' and state['careers'][0]['current'] and '지금 일하는 중' in pg.inner_text('#career-view') and '1곳' in pg.inner_text('#w-kv'))
     pg.screenshot(path=f'{OUT}/jobs-{label}-4career.png', full_page=True)
     # 기본 정보 고치기
-    pg.click('#w-basic-btn'); pg.fill('#eb-name', '박알바2'); pg.fill('#eb-regions', '마포구, 은평구')
+    pg.click('#w-basic-btn'); pg.fill('#eb-name', '박알바2'); pg.fill('#eb-regions', '마포구, 은평구'); pg.fill('#eb-intro', '카페 1년 경험, 주말 오전 가능해요')
     pg.locator('#w-basic .chips[data-name="days"] .chip', has_text='토').click(); pg.locator('#w-basic .chips[data-name="times"] .chip', has_text='오후').click()
     pg.locator('#w-basic .btn', has_text='저장하기').click(); pg.wait_for_timeout(400)
-    ok('기본 정보 저장', state.get('basic', {}).get('name') == '박알바2' and state['basic']['regions'] == ['마포구', '은평구'] and '박알바2' in pg.inner_text('#w-kv'))
+    ok('기본 정보 저장', state.get('basic', {}).get('name') == '박알바2' and state['basic']['regions'] == ['마포구', '은평구'] and '박알바2' in pg.inner_text('#w-kv') and state['basic'].get('intro') == '카페 1년 경험, 주말 오전 가능해요' and '주말 오전 가능' in pg.inner_text('#w-kv'))
     # 지원하기
     pg.locator('.tab[data-p="w-near"]').click()
     if not pg.locator('#job-list .job.open').count(): pg.locator('#job-list .job').first.click()
+    pg.fill('#job-list .job.open .ap-msg textarea', '근처라 바로 출근 가능해요')
     pg.locator('#job-list .job.open button.call', has_text='지원하기').click(); pg.wait_for_timeout(600)
     ok('지원하기', len(state['apps']) == 1 and pg.locator('#job-list .job button', has_text='지원 완료').count() == 1)
     pg.locator('.tab[data-p="w-apply"]').click()
@@ -188,6 +203,7 @@ def run(pw, label, device):
     pg.locator('.tab[data-p="e-applicants"]').click()
     t = pg.inner_text('#e-applist')
     ok('지원자 프로필·경력·전화', '박알바' in t and '만 26세' in t and '스타벅스 상암점' in t and pg.locator('#e-applist a[href="tel:01033334444"]').count() == 1)
+    ok('지원자 한마디·자기소개·관심 지역', '근처라 바로 출근 가능해요' in t and '주말 오전 가능해요' in t and '은평구' in t)
     pg.screenshot(path=f'{OUT}/jobs-{label}-5applicants.png', full_page=True)
     # 매장 정보 고치기
     pg.locator('.tab[data-p="e-store"]').click(); pg.click('#e-store-btn'); pg.fill('#es-name', '친구네 카페 2호점'); pg.fill('#es-intro', '상암동 작은 카페예요. 처음이어도 알려드려요.')

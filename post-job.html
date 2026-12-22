@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>OJOb — 공고 등록</title>
 <style>
-:root{--p:#7A3BFF;--p2:#5820CC;--lilac:#D8B4FC;--misty:#F4ECFF;--charcoal:#1E1B2E;--cloud:#F7F7FA;--txt:#1E1B2E;--txt-sub:#3A3060;--muted:#6E60A0;--border:rgba(122,59,255,0.12);--g:#22C58B;--a:#FF5C8A;--y:#F5A623;}
+:root{--p:#7A3BFF;--p2:#5820CC;--lilac:#D1D6DB;--misty:#F2F4F6;--charcoal:#191F28;--cloud:#F5F6F8;--txt:#191F28;--txt-sub:#333D4B;--muted:#6B7684;--border:#E5E8EB;--g:#22C58B;--a:#FF5C8A;--y:#F5A623;}
 *{margin:0;padding:0;box-sizing:border-box;}
 body{font-family:'Apple SD Gothic Neo','Noto Sans KR',sans-serif;background:var(--cloud);color:var(--txt);min-height:100vh;}
 
 nav{display:flex;align-items:center;justify-content:space-between;padding:16px 32px;background:#fff;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;}
 .nav-logo img{height:28px;object-fit:contain;}
-.nav-logo span{font-size:1.3rem;font-weight:900;color:var(--p);}
+.nav-logo span{font-size:1.3rem;font-weight:700;color:var(--p);}
 .nav-right{display:flex;align-items:center;gap:16px;}
 .nav-right a{font-size:.875rem;color:var(--muted);text-decoration:none;}
 
@@ -19,8 +19,8 @@ main{max-width:640px;margin:0 auto;padding:40px 20px 80px;}
 
 /* Header */
 .page-header{margin-bottom:32px;}
-.page-badge{display:inline-flex;align-items:center;gap:6px;background:var(--p);color:#fff;padding:5px 14px;border-radius:100px;font-size:.75rem;font-weight:700;margin-bottom:12px;}
-.page-title{font-size:1.8rem;font-weight:900;margin-bottom:6px;}
+.page-badge{display:inline-flex;align-items:center;gap:6px;background:var(--p);color:#fff;padding:5px 14px;border-radius:var(--u-r,8px);font-size:.75rem;font-weight:700;margin-bottom:12px;}
+.page-title{font-size:1.8rem;font-weight:700;margin-bottom:6px;}
 .page-sub{font-size:.95rem;color:var(--muted);}
 
 /* Progress steps */
@@ -34,9 +34,9 @@ main{max-width:640px;margin:0 auto;padding:40px 20px 80px;}
 .snav-item.done .sn-label{color:#0B7A50;}
 
 /* Section card */
-.section-card{background:#fff;border-radius:20px;padding:28px;margin-bottom:16px;border:1.5px solid var(--border);}
-.section-card.active{border-color:var(--p);box-shadow:0 4px 24px rgba(122,59,255,.08);}
-.section-title{font-size:1rem;font-weight:800;margin-bottom:20px;display:flex;align-items:center;gap:8px;}
+.section-card{background:#fff;border-radius:var(--u-r,8px);padding:28px;margin-bottom:16px;border:1.5px solid var(--border);}
+.section-card.active{border-color:var(--p);box-shadow:none;}
+.section-title{font-size:1rem;font-weight:700;margin-bottom:20px;display:flex;align-items:center;gap:8px;}
 .section-title .st-icon{font-size:1.2rem;}
 
 /* Form */
@@ -56,7 +56,7 @@ main{max-width:640px;margin:0 auto;padding:40px 20px 80px;}
 
 /* Tag chips */
 .tag-wrap{display:flex;flex-wrap:wrap;gap:8px;}
-.tag-chip{padding:7px 14px;border-radius:100px;font-size:.82rem;font-weight:600;cursor:pointer;border:1.5px solid var(--border);background:#fff;color:var(--muted);transition:var(--press),var(--tint);}
+.tag-chip{padding:7px 14px;border-radius:var(--u-r,8px);font-size:.82rem;font-weight:600;cursor:pointer;border:1.5px solid var(--border);background:#fff;color:var(--muted);transition:var(--press),var(--tint);}
 @media(hover:hover) and (pointer:fine){.tag-chip:hover{border-color:var(--p);color:var(--p)}}
 .tag-chip.on{background:var(--p);border-color:var(--p);color:#fff;}
 
@@ -65,7 +65,7 @@ main{max-width:640px;margin:0 auto;padding:40px 20px 80px;}
 .pay-wrap .form-input{flex:1;}
 .pay-unit{font-size:.9rem;font-weight:700;color:var(--muted);white-space:nowrap;}
 .pay-presets{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;}
-.pay-preset{padding:5px 12px;border-radius:100px;font-size:.75rem;font-weight:700;border:1.5px solid var(--border);background:#fff;color:var(--muted);cursor:pointer;transition:var(--press),var(--tint);}
+.pay-preset{padding:5px 12px;border-radius:var(--u-r,8px);font-size:.75rem;font-weight:700;border:1.5px solid var(--border);background:#fff;color:var(--muted);cursor:pointer;transition:var(--press),var(--tint);}
 @media(hover:hover) and (pointer:fine){.pay-preset:hover{border-color:var(--p);color:var(--p)}}
 
 /* Time picker */
@@ -82,22 +82,22 @@ main{max-width:640px;margin:0 auto;padding:40px 20px 80px;}
 .urgency-opt .uo-sub{font-size:.72rem;color:var(--muted);margin-top:2px;}
 
 /* Preview card */
-.preview-card{background:linear-gradient(135deg,var(--misty),#fff);border:1.5px solid var(--lilac);border-radius:20px;padding:24px;margin-bottom:20px;}
+.preview-card{background:linear-gradient(135deg,var(--misty),#fff);border:1.5px solid var(--lilac);border-radius:var(--u-r,8px);padding:24px;margin-bottom:20px;}
 .preview-title{font-size:.82rem;font-weight:700;color:var(--p);margin-bottom:14px;display:flex;align-items:center;gap:6px;}
-.preview-job{background:#fff;border-radius:14px;padding:16px;box-shadow:0 4px 16px rgba(122,59,255,.08);}
+.preview-job{background:#fff;border-radius:14px;padding:16px;box-shadow:none;}
 .pj-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;}
 .pj-tag{font-size:.7rem;font-weight:700;padding:3px 10px;border-radius:6px;background:rgba(255,92,138,.12);color:#C21F5B;}
 .pj-urgent{font-size:.7rem;font-weight:700;padding:3px 10px;border-radius:6px;background:rgba(122,59,255,.12);color:var(--p);}
-.pj-title{font-size:.95rem;font-weight:800;margin-bottom:4px;}
+.pj-title{font-size:.95rem;font-weight:700;margin-bottom:4px;}
 .pj-meta{font-size:.72rem;color:var(--muted);margin-bottom:10px;}
 .pj-bottom{display:flex;justify-content:space-between;align-items:center;}
-.pj-pay{font-size:1.1rem;font-weight:900;color:var(--p);}
+.pj-pay{font-size:1.1rem;font-weight:700;color:var(--p);}
 .pj-time{font-size:.72rem;color:var(--p);background:var(--misty);padding:3px 10px;border-radius:6px;font-weight:600;}
 
 /* Buttons */
 .btn-wrap{display:flex;flex-direction:column;gap:10px;margin-top:8px;}
-.btn-main{width:100%;padding:16px;background:var(--p);color:#fff;border:none;border-radius:14px;font-size:1rem;font-weight:800;cursor:pointer;box-shadow:0 4px 16px rgba(122,59,255,.3);transition:var(--press),var(--tint);}
-@media(hover:hover) and (pointer:fine){.btn-main:hover{box-shadow:0 8px 24px rgba(122,59,255,.4)}}
+.btn-main{width:100%;padding:16px;background:var(--p);color:#fff;border:none;border-radius:14px;font-size:1rem;font-weight:700;cursor:pointer;box-shadow:none;transition:var(--press),var(--tint);}
+@media(hover:hover) and (pointer:fine){.btn-main:hover{box-shadow:none}}
 .btn-sub{width:100%;padding:14px;background:#fff;color:var(--muted);border:1.5px solid var(--border);border-radius:14px;font-size:.9rem;font-weight:600;cursor:pointer;transition:var(--press),var(--tint);}
 @media(hover:hover) and (pointer:fine){.btn-sub:hover{border-color:var(--p);color:var(--p)}}
 
@@ -106,16 +106,16 @@ main{max-width:640px;margin:0 auto;padding:40px 20px 80px;}
 .modal-overlay.show{opacity:1;visibility:visible;pointer-events:auto;transition:opacity 200ms ease,visibility 0s;}
 .modal-overlay .modal{transform:scale(.96);opacity:0;transition:transform 150ms var(--ease-out),opacity 150ms ease;}
 .modal-overlay.show .modal{transform:none;opacity:1;transition:transform 250ms var(--ease-out),opacity 200ms ease;}
-.modal{background:#fff;border-radius:24px;padding:40px 32px;text-align:center;max-width:380px;width:100%;}
+.modal{background:#fff;border-radius:var(--u-r,8px);padding:40px 32px;text-align:center;max-width:380px;width:100%;}
 .modal-icon{font-size:3.5rem;margin-bottom:16px;animation:popIn 350ms var(--ease-out) 80ms both;}
 @keyframes popIn{from{transform:scale(.9);opacity:0;}to{transform:none;opacity:1;}}
-.modal-title{font-size:1.3rem;font-weight:900;margin-bottom:8px;}
+.modal-title{font-size:1.3rem;font-weight:700;margin-bottom:8px;}
 .modal-sub{font-size:.9rem;color:var(--muted);margin-bottom:24px;line-height:1.6;}
 .modal-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px;}
 .ms-item{background:var(--misty);border-radius:12px;padding:14px;}
-.ms-n{font-size:1.4rem;font-weight:900;color:var(--p);}
+.ms-n{font-size:1.4rem;font-weight:700;color:var(--p);}
 .ms-l{font-size:.72rem;color:var(--muted);margin-top:2px;}
-.modal-btn{width:100%;padding:14px;background:var(--p);color:#fff;border:none;border-radius:12px;font-size:.95rem;font-weight:800;cursor:pointer;margin-bottom:10px;}
+.modal-btn{width:100%;padding:14px;background:var(--p);color:#fff;border:none;border-radius:12px;font-size:.95rem;font-weight:700;cursor:pointer;margin-bottom:10px;}
 .modal-btn-sub{width:100%;padding:12px;background:#fff;border:1.5px solid var(--border);border-radius:12px;font-size:.88rem;color:var(--muted);cursor:pointer;}
 
 @media(max-width:520px){
@@ -137,6 +137,10 @@ main{max-width:640px;margin:0 auto;padding:40px 20px 80px;}
   .check-grid{grid-template-columns:1fr!important;}
 }
 body{word-break:keep-all;}
+#sched-rows{display:flex;flex-direction:column;gap:8px}
+.sched-row{display:grid;grid-template-columns:112px 1fr 40px;gap:8px;align-items:center}
+.btn-add{margin-top:8px;width:100%;height:44px;border:1px dashed #C9CED6;border-radius:8px;background:#fff;color:#4E5968;font-weight:600;font-size:.9rem;cursor:pointer}
+.sched-x{height:44px;border:1px solid #E5E8EB;border-radius:8px;background:#fff;font-size:1.1rem;color:#6B7684;cursor:pointer}
 </style>
 <style id="ojob-base">::selection{background:#E2D4FF;color:#1E1B2E}:focus-visible{outline:2px solid #7A3BFF;outline-offset:2px;border-radius:6px}a,button,[onclick],label,summary{-webkit-tap-highlight-color:transparent}input,textarea{caret-color:#7A3BFF}@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}</style>
 <link rel="stylesheet" href="/motion.css"/>
@@ -147,6 +151,8 @@ body{word-break:keep-all;}
 <meta name="apple-mobile-web-app-title" content="OJOb"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"/>
+<link rel="stylesheet" href="/fonts/pretendard.css"/>
+<link rel="stylesheet" href="/ui.css"/>
 </head>
 <body>
 
@@ -156,14 +162,14 @@ body{word-break:keep-all;}
     <span style="display:none">OJOb</span>
   </a>
   <div class="nav-right">
-    <a href="index.html">← 메인</a>
-    <a href="app.html" style="background:var(--p);color:#fff;padding:8px 18px;border-radius:20px;font-size:.82rem;font-weight:700;">내 홈</a>
+    <a href="index.html">메인</a>
+    <a href="app.html" style="background:var(--p);color:#fff;padding:8px 18px;border-radius:var(--u-r,8px);font-size:.82rem;font-weight:700;">내 홈</a>
   </div>
 </nav>
 
 <main>
   <div class="page-header">
-    <div class="page-badge">🚨 사업주 전용</div>
+    <div class="page-badge">사업주 전용</div>
     <div class="page-title">단기 알바 공고 등록</div>
     <div class="page-sub">공고 등록은 무료예요. 올린 공고는 근처 알바에게 바로 보여요.</div>
   </div>
@@ -179,23 +185,23 @@ body{word-break:keep-all;}
   <!-- STEP 1: 직종·일정 -->
   <div id="form-1">
     <div class="section-card active">
-      <div class="section-title"><span class="st-icon">💼</span>직종 선택</div>
+      <div class="section-title"><span class="st-icon"></span>직종 선택</div>
       <div class="tag-wrap" id="job-type-wrap">
-        <div class="tag-chip" onclick="selectJobType(this)">🍽️ 홀서빙</div>
-        <div class="tag-chip" onclick="selectJobType(this)">🍳 주방보조</div>
-        <div class="tag-chip" onclick="selectJobType(this)">☕ 카페</div>
-        <div class="tag-chip" onclick="selectJobType(this)">🚴 배달</div>
-        <div class="tag-chip" onclick="selectJobType(this)">🛍️ 매장판매</div>
-        <div class="tag-chip" onclick="selectJobType(this)">📦 물류·배송</div>
-        <div class="tag-chip" onclick="selectJobType(this)">🎤 이벤트·행사</div>
-        <div class="tag-chip" onclick="selectJobType(this)">💼 사무보조</div>
-        <div class="tag-chip" onclick="selectJobType(this)">🏪 편의점</div>
-        <div class="tag-chip" onclick="selectJobType(this)">🛒 마트·진열</div>
-        <div class="tag-chip" onclick="selectJobType(this)">🙋 안내·고객응대</div>
-        <div class="tag-chip" onclick="selectJobType(this)">🧹 청소·정리</div>
-        <div class="tag-chip" onclick="selectJobType(this)">🎁 포장·검수</div>
-        <div class="tag-chip" onclick="selectJobType(this)">📣 판촉·홍보</div>
-        <div class="tag-chip" onclick="selectJobType(this)">🏨 숙박·호텔</div>
+        <div class="tag-chip" onclick="selectJobType(this)">홀서빙</div>
+        <div class="tag-chip" onclick="selectJobType(this)">주방보조</div>
+        <div class="tag-chip" onclick="selectJobType(this)">카페</div>
+        <div class="tag-chip" onclick="selectJobType(this)">배달</div>
+        <div class="tag-chip" onclick="selectJobType(this)">매장판매</div>
+        <div class="tag-chip" onclick="selectJobType(this)">물류·배송</div>
+        <div class="tag-chip" onclick="selectJobType(this)">이벤트·행사</div>
+        <div class="tag-chip" onclick="selectJobType(this)">사무보조</div>
+        <div class="tag-chip" onclick="selectJobType(this)">편의점</div>
+        <div class="tag-chip" onclick="selectJobType(this)">마트·진열</div>
+        <div class="tag-chip" onclick="selectJobType(this)">안내·고객응대</div>
+        <div class="tag-chip" onclick="selectJobType(this)">청소·정리</div>
+        <div class="tag-chip" onclick="selectJobType(this)">포장·검수</div>
+        <div class="tag-chip" onclick="selectJobType(this)">판촉·홍보</div>
+        <div class="tag-chip" onclick="selectJobType(this)">숙박·호텔</div>
         <div class="tag-chip" onclick="selectJobType(this)" id="type-etc">기타 (직접 입력)</div>
       </div>
       <div id="etc-box" style="display:none;margin-top:12px">
@@ -205,22 +211,22 @@ body{word-break:keep-all;}
     </div>
 
     <div class="section-card">
-      <div class="section-title"><span class="st-icon">📅</span>근무 일정</div>
+      <div class="section-title"><span class="st-icon"></span>근무 일정</div>
       <div class="form-group">
         <label class="form-label">긴급도<span class="req">*</span></label>
         <div class="urgency-wrap">
           <div class="urgency-opt on" onclick="selectUrgency(this,'today')">
-            <div class="uo-icon">🔴</div>
+            <div class="uo-icon"></div>
             <div class="uo-title">오늘 당장</div>
             <div class="uo-sub">긴급 공고</div>
           </div>
           <div class="urgency-opt" onclick="selectUrgency(this,'tomorrow')">
-            <div class="uo-icon">🟡</div>
+            <div class="uo-icon"></div>
             <div class="uo-title">내일</div>
             <div class="uo-sub">하루 전 모집</div>
           </div>
           <div class="urgency-opt" onclick="selectUrgency(this,'scheduled')">
-            <div class="uo-icon">🟢</div>
+            <div class="uo-icon"></div>
             <div class="uo-title">날짜 지정</div>
             <div class="uo-sub">미리 준비</div>
           </div>
@@ -251,14 +257,14 @@ body{word-break:keep-all;}
       </div>
     </div>
     <div class="btn-wrap">
-      <button class="btn-main" onclick="goStep(2)">다음 — 급여·조건 →</button>
+      <button class="btn-main" onclick="goStep(2)">다음: 급여·조건</button>
     </div>
   </div>
 
   <!-- STEP 2: 급여·조건 -->
   <div id="form-2" style="display:none">
     <div class="section-card active">
-      <div class="section-title"><span class="st-icon">💰</span>급여 설정</div>
+      <div class="section-title"><span class="st-icon"></span>급여 설정</div>
       <div class="form-group">
         <label class="form-label">시급<span class="req">*</span><span class="hint" id="min-hint">최저시급 10,320원</span></label>
         <div class="pay-wrap">
@@ -276,14 +282,14 @@ body{word-break:keep-all;}
       <div style="background:var(--misty);border-radius:12px;padding:14px;margin-top:4px;">
         <div style="display:flex;justify-content:space-between;font-size:.85rem;">
           <span style="color:var(--muted);" id="total-label">예상 총 급여 (5시간)</span>
-          <span style="font-weight:800;color:var(--p);" id="total-pay">₩68,000</span>
+          <span style="font-weight:700;color:var(--p);" id="total-pay">₩68,000</span>
         </div>
         <div style="font-size:.75rem;margin-top:4px;color:var(--muted);">공고 등록은 무료예요. 급여는 사장님이 알바에게 직접 지급해요.</div>
       </div>
     </div>
 
     <div class="section-card">
-      <div class="section-title"><span class="st-icon">👗</span>근무 조건</div>
+      <div class="section-title"><span class="st-icon"></span>근무 조건</div>
       <div class="form-group">
         <label class="form-label">복장 안내</label>
         <input type="text" class="form-input" id="dress" placeholder="예: 검정 상의 + 청바지, 앞치마 제공"/>
@@ -302,18 +308,29 @@ body{word-break:keep-all;}
       </div>
     </div>
     <div class="btn-wrap">
-      <button class="btn-main" onclick="goStep(3)">다음 — 업무 내용 →</button>
-      <button class="btn-sub" onclick="goStep(1)">← 이전으로</button>
+      <button class="btn-main" onclick="goStep(3)">다음: 업무 내용</button>
+      <button class="btn-sub" onclick="goStep(1)">이전으로</button>
     </div>
   </div>
 
   <!-- STEP 3: 업무 내용 -->
   <div id="form-3" style="display:none">
     <div class="section-card active">
-      <div class="section-title"><span class="st-icon">📋</span>업무 내용</div>
+      <div class="section-title"><span class="st-icon"></span>업무 내용</div>
       <div class="form-group">
         <label class="form-label">주요 업무<span class="req">*</span></label>
-        <textarea class="form-textarea" id="desc" placeholder="예: 손님 응대 및 주문 받기, 테이블 정리, 음료 서빙&#10;구체적으로 적을수록 좋은 알바가 지원해요."></textarea>
+        <textarea class="form-textarea" id="desc" placeholder="예: 안내데스크에서 회원 입장 확인과 이용 안내, 수조 주변 정리&#10;처음 오는 사람도 알 수 있게 구체적으로 적을수록 지원이 늘어요."></textarea>
+        <div class="form-hint" id="desc-count">0자 · 30자 이상 적으면 지원자가 일을 더 잘 이해해요</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">하는 일 고르기<span class="hint"> 여러 개 고를 수 있어요</span></label>
+        <div class="tag-wrap" id="task-wrap"><div class="tag-chip" onclick="this.classList.toggle('on')">손님 응대</div><div class="tag-chip" onclick="this.classList.toggle('on')">주문·계산</div><div class="tag-chip" onclick="this.classList.toggle('on')">음료·음식 준비</div><div class="tag-chip" onclick="this.classList.toggle('on')">청소·정리</div><div class="tag-chip" onclick="this.classList.toggle('on')">재고·진열</div><div class="tag-chip" onclick="this.classList.toggle('on')">포장·검수</div><div class="tag-chip" onclick="this.classList.toggle('on')">전화 응대</div><div class="tag-chip" onclick="this.classList.toggle('on')">입장 안내</div></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">시간대별 하루 흐름<span class="hint"> 선택</span></label>
+        <div id="sched-rows"></div>
+        <button type="button" class="btn-add" id="sched-add">+ 시간대 추가</button>
+        <div class="form-hint">예: 13:30 출근·인수인계 / 14:00 입장 안내 / 18:00 저녁 교대 / 21:00 마감 정리</div>
       </div>
       <div class="form-group">
         <label class="form-label">매장 위치<span class="req">*</span></label>
@@ -340,22 +357,22 @@ body{word-break:keep-all;}
       </div>
     </div>
     <div class="btn-wrap">
-      <button class="btn-main" onclick="goStep(4)">다음 — 최종 확인 →</button>
-      <button class="btn-sub" onclick="goStep(2)">← 이전으로</button>
+      <button class="btn-main" onclick="goStep(4)">다음: 최종 확인</button>
+      <button class="btn-sub" onclick="goStep(2)">이전으로</button>
     </div>
   </div>
 
   <!-- STEP 4: 확인·등록 -->
   <div id="form-4" style="display:none">
     <div class="preview-card">
-      <div class="preview-title">👁 공고 미리보기 — 알바에게 이렇게 보여요</div>
+      <div class="preview-title">공고 미리보기 — 알바에게 이렇게 보여요</div>
       <div class="preview-job">
         <div class="pj-top">
-          <span class="pj-tag">🔴 급구</span>
+          <span class="pj-tag">급구</span>
           <span style="font-size:.7rem;color:var(--muted);">0.4km</span>
         </div>
         <div class="pj-title" id="preview-title">홀서빙 스태프</div>
-        <div class="pj-meta" id="preview-meta">📍 강남구 역삼동 · 오늘 17:00~22:00</div>
+        <div class="pj-meta" id="preview-meta">강남구 역삼동 · 오늘 17:00~22:00</div>
         <div class="pj-bottom">
           <span class="pj-pay" id="preview-pay">₩68,000</span>
           <span class="pj-time">5시간</span>
@@ -364,7 +381,7 @@ body{word-break:keep-all;}
     </div>
 
     <div class="section-card active">
-      <div class="section-title"><span class="st-icon">✅</span>최종 확인</div>
+      <div class="section-title"><span class="st-icon"></span>최종 확인</div>
       <div style="display:flex;flex-direction:column;gap:10px;" id="confirm-list"><span id="confirm-type" style="display:none"></span></div>
     </div>
 
@@ -376,7 +393,7 @@ body{word-break:keep-all;}
     <div class="btn-wrap">
       <button class="btn-main" id="submit-btn" onclick="submitJob()">공고 올리기</button>
       <div class="form-hint" id="submit-msg" style="text-align:center;min-height:18px;margin-top:8px"></div>
-      <button class="btn-sub" onclick="goStep(3)">← 이전으로</button>
+      <button class="btn-sub" onclick="goStep(3)">이전으로</button>
     </div>
   </div>
 </main>
@@ -384,7 +401,7 @@ body{word-break:keep-all;}
 <!-- Success Modal -->
 <div class="modal-overlay" id="gate-modal">
   <div class="modal">
-    <div class="modal-icon">🏢</div>
+    <div class="modal-icon"></div>
     <div class="modal-title" id="gate-title">사장님 로그인이 필요해요</div>
     <div class="modal-sub" id="gate-sub">사장님으로 가입한 휴대폰 번호로 로그인하면 공고를 올릴 수 있어요.</div>
     <button class="modal-btn" id="gate-btn" onclick="location.href='login.html?next=post-job'">로그인하기</button>
@@ -393,7 +410,7 @@ body{word-break:keep-all;}
 </div>
 <div class="modal-overlay" id="success-modal">
   <div class="modal">
-    <div class="modal-icon">🎉</div>
+    <div class="modal-icon"></div>
     <div class="modal-title">공고가 올라갔어요</div>
     <div class="modal-sub" id="success-sub">근처 알바의 단기 알바 목록에 바로 보여요.</div>
     <button class="modal-btn" onclick="window.location.href='app.html'">내 공고 보기</button>
@@ -521,20 +538,32 @@ function collectJob() {
     dress: document.getElementById('dress').value,
     skills: onText('#skill-wrap'),
     description: document.getElementById('desc').value,
+    tasks: onText('#task-wrap'),
+    schedule: [...document.querySelectorAll('#sched-rows .sched-row')].map(r => ({ t: r.querySelector('input[type=time]').value, w: r.querySelector('input[type=text]').value.trim() })).filter(x => x.t && x.w),
     address: document.getElementById('addr').value,
     transport: onText('#park-wrap')[0] || '',
     perks: document.getElementById('perks').value,
     contact: document.getElementById('contact').value,
   };
 }
+// 시간대별 하루 흐름 줄 추가/삭제
+function addSchedRow(t = '', w = '') {
+  const box = document.getElementById('sched-rows'); if (box.children.length >= 8) return;
+  const r = document.createElement('div'); r.className = 'sched-row';
+  r.innerHTML = `<input type="time" class="form-input" value="${t}" aria-label="시각"/><input type="text" class="form-input" maxlength="40" placeholder="이 시간에 하는 일" value="${w}" aria-label="하는 일"/><button type="button" class="sched-x" aria-label="이 줄 지우기">×</button>`;
+  r.querySelector('.sched-x').onclick = () => r.remove();
+  box.appendChild(r);
+}
+document.getElementById('sched-add').onclick = () => { const rows = document.querySelectorAll('#sched-rows .sched-row'); addSchedRow(rows.length ? '' : (document.getElementById('start-time').value || '')); };
+document.getElementById('desc').addEventListener('input', e => { const n = e.target.value.trim().length; document.getElementById('desc-count').textContent = n + '자' + (n < 30 ? ' · 30자 이상 적으면 지원자가 일을 더 잘 이해해요' : ''); });
 const escH = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function renderConfirm() {
   const j = collectJob();
   const rows = [['직종', j.jobType], ['근무일', j.date || '날짜를 골라 주세요'], ['근무 시간', `${j.start} ~ ${j.end} (${Math.round(hoursWorked()*10)/10}시간)`],
-    ['시급', '₩' + j.wage.toLocaleString()], ['모집 인원', j.headcount], ['위치', j.address || '입력해 주세요'], ['연락처', j.contact || '입력해 주세요']];
+    ['시급', '₩' + j.wage.toLocaleString()], ['모집 인원', j.headcount], ['하는 일', j.tasks.join(', ') || '-'], ['하루 흐름', j.schedule.map(x => x.t + ' ' + x.w).join(' / ') || '-'], ['위치', j.address || '입력해 주세요'], ['연락처', j.contact || '입력해 주세요']];
   document.getElementById('confirm-list').innerHTML = rows.map(([k, v], i) =>
     `<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;${i < rows.length - 1 ? 'border-bottom:1px solid var(--border);' : ''}font-size:.88rem;"><span style="color:var(--muted);flex:none">${k}</span><span style="font-weight:700;text-align:right">${escH(v)}</span></div>`).join('');
-  document.getElementById('preview-meta').textContent = `📍 ${j.address || '매장 위치'} · ${j.date} ${j.start}~${j.end}`;
+  document.getElementById('preview-meta').textContent = `${j.address || '매장 위치'} · ${j.date} ${j.start}~${j.end}`;
   document.getElementById('preview-title').textContent = `${j.jobType} 단기 알바`;
 }
 const _goStep = goStep;
@@ -599,7 +628,7 @@ function closeModal() {
 document.getElementById('addr-find').onclick = async () => {
   const pc = document.getElementById('addr-pc');
   try {
-    if (!(window.daum && daum.Postcode)) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+    if (!(window.daum && daum.Postcode)) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
   } catch (e) { document.getElementById('addr-hint').textContent = '주소 검색을 불러오지 못했어요. 도로명 주소를 직접 적어 주세요.'; return; }
   pc.style.display = 'block'; pc.innerHTML = '';
   new daum.Postcode({ oncomplete(d) { const road = d.roadAddress || d.jibunAddress || d.address; const extra = [d.bname, d.buildingName].filter(Boolean).join(', ');

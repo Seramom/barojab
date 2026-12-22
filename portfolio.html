@@ -101,7 +101,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:14px 3
 .hire-cta p{font-size:.85rem;color:rgba(255,255,255,.92);margin-bottom:20px;}
 .hire-btn{background:#fff;color:var(--p);border:none;padding:12px 28px;border-radius:12px;font-weight:800;font-size:.95rem;cursor:pointer;width:100%;margin-bottom:10px;display:block;}
 .share-btn2{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3);padding:10px 28px;border-radius:12px;font-weight:600;font-size:.88rem;cursor:pointer;width:100%;}
-@media print{nav,.export-bar{display:none!important;}body{background:#fff;}.layout{display:block;padding:0;}.left{position:static;margin-bottom:20px;}.section-card,.profile-card,.stats-card,.skills-card{box-shadow:none;break-inside:avoid;}.profile-header,.stat-box.hl,.skill-bar-fill,.ro-bar-fill{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}
+@media print{nav,.export-bar,.toast,#toast,[class*=toast]{display:none!important;}body{background:#fff;}.layout{display:block;padding:0;}.left{position:static;margin-bottom:20px;}.section-card,.profile-card,.stats-card,.skills-card{box-shadow:none;break-inside:avoid;}.profile-header,.stat-box.hl,.skill-bar-fill,.ro-bar-fill{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}
 @media(max-width:720px){
   nav{padding:10px 16px;}
   .nav-r a:not(.nav-cta){display:none;}
@@ -158,7 +158,7 @@ body{word-break:keep-all;}
       <div class="profile-header">
         <div class="profile-avatar">👩</div>
         <div class="profile-name">예시 알바생</div>
-        <div class="profile-handle">ojob.kr/p/example</div>
+        <div class="profile-handle">ojob.co.kr/p/sample</div>
       </div>
       <div class="profile-body">
         <div class="profile-bio">홀서빙·주방보조·카페 경험이 있는 서비스직 알바예요.</div>
@@ -260,7 +260,7 @@ body{word-break:keep-all;}
 
 <!-- Export bar -->
 <div class="export-bar">
-  <div class="eb-left"><strong>예시 알바생</strong> 님의 OJOb 포트폴리오 · ojob.kr/p/example</div>
+  <div class="eb-left"><strong>예시 알바생</strong> 님의 OJOb 포트폴리오 · ojob.co.kr/p/sample</div>
   <div class="eb-btns">
     <button class="eb-btn eb-btn-sub" onclick="sharePortfolio()">🔗 링크 복사</button>
     <button class="eb-btn eb-btn-main" onclick="exportPDF()">⬇️ PDF로 저장</button>
@@ -279,11 +279,11 @@ function sharePortfolio() {
   showToast('🔗 링크가 복사됐어요!');
 }
 function exportPDF() {
-  showToast('📄 PDF 저장 중...'); setTimeout(() => window.print(), 500);
+  showToast('PDF로 저장하는 창을 열어요'); setTimeout(() => { document.querySelectorAll('.toast,#toast').forEach(t => t.style.display = 'none'); window.print(); }, 500);
 }
 function openHire() { showToast('근무 제안은 정식 오픈과 함께 열려요'); }
 function showToast(msg) {
-  const t = document.createElement('div');
+  const t = document.createElement('div'); t.className = 'toast';
   t.textContent = msg;
   t.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#1E1B2E;color:#fff;padding:10px 20px;border-radius:100px;font-size:.82rem;font-weight:600;z-index:999;white-space:nowrap;';
   document.body.appendChild(t);
