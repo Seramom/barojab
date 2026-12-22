@@ -1469,7 +1469,7 @@ showStep(0);
   };
 </script>
 <script src="/foreign.js"></script>
-<script>(function(){ const b = document.getElementById('fx-signup'); if (b && window.OJobForeign) { b.innerHTML = OJobForeign.form(); OJobForeign.wire(b); } })();</script>
+<script>(function(){ const b = document.getElementById('fx-signup'); if (b && window.OJobForeign) { b.innerHTML = OJobForeign.form(); OJobForeign.wire(b); if (new URLSearchParams(location.search).get('fx') === '1') { const t = b.querySelector('.fx-toggle'); t.checked = true; t.dispatchEvent(new Event('change', { bubbles: true })); } } })();</script>
 <script src="/pwa.js" defer></script>
 </body>
 </html>
