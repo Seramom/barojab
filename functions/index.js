@@ -153,7 +153,7 @@ exports.myAccount = onRequest(
             photo: typeof v.photo === "string" ? v.photo : "",
             storePhotos: Array.isArray(v.storePhotos) ? v.storePhotos : [],
             birthDate: v.birthDate || "", age: ageFrom(v.birthDate),
-            addressGuide: v.addressGuide || "", employeeCount: v.employeeCount || "", zonecode: v.zonecode || "",
+            addressGuide: v.addressGuide || "", employeeCount: v.employeeCount || "", zonecode: v.zonecode || "", intro: v.intro || "",
             marketingConsent: !!v.marketingConsent,
             bizType: v.bizType || "", address: v.address || "", addressDetail: v.addressDetail || "",
             bizVerified: !!(v.bizCheck && v.bizCheck.status === "nts_ok"),
@@ -174,7 +174,13 @@ exports.listJobs = onRequest(
     try {
       const today = todayKST();
       const snap = await admin.firestore().collection("jobs").where("status", "==", "open").limit(300).get();
-      const jobs = snap.docs.map((d) => publicJob(d.id, d.data())).filter((j) => !j.date || j.date >= today);
+      const live = snap.docs.filter((d) => !d.data().date || d.data().date >= today);
+      const jobs = live.map((d) => publicJob(d.id, d.data()));
+      // 지원자가 매장을 알 수 있게: 매장 사진(최대 3장)·소개·업종·찾아오는 방법
+      const eids = [...new Set(live.map((d) => d.data().employerId).filter(Boolean))];
+      const edocs = eids.length ? await admin.firestore().getAll(...eids.map((e) => admin.firestore().collection("employers").doc(e))) : [];
+      const stores = Object.fromEntries(edocs.filter((d) => d.exists).map((d) => [d.id, publicStore(d.data())]));
+      live.forEach((d, i) => { const st = stores[d.data().employerId]; if (st) jobs[i].store = st; });
       res.set("Cache-Control", "public, max-age=30");
       return res.json({ jobs });
     } catch (e) {
@@ -194,6 +200,12 @@ function publicJob(id, v) {
     lat: typeof v.lat === "number" ? v.lat : null, lng: typeof v.lng === "number" ? v.lng : null,
     createdAt: v.createdAt && v.createdAt.toMillis ? v.createdAt.toMillis() : 0,
   };
+}
+
+function publicStore(v) {
+  const photos = Array.isArray(v.storePhotos) ? v.storePhotos.filter((p) => typeof p === "string").slice(0, 3) : [];
+  return { photos, intro: v.intro || "", bizType: v.bizType || "", addressGuide: v.addressGuide || "",
+    addressDetail: v.addressDetail || "", verified: !!(v.bizCheck && v.bizCheck.status === "nts_ok") };
 }
 
 async function geocode(address) {
@@ -262,7 +274,12 @@ exports.employerJobs = onRequest(
     if (!address) return res.status(400).json({ error: "매장 위치를 입력해 주세요" });
     if (!clip(body.description, 10)) return res.status(400).json({ error: "주요 업무를 입력해 주세요" });
 
-    const pos = await geocode(address);
+    // 매장 이름만 적는 경우가 있어서, 주소처럼 보이지 않으면 사장님이 등록한 매장 주소를 써요
+    const storeAddr = clip([emp.data.address, emp.data.addressDetail].filter(Boolean).join(" "), 120);
+    const looksAddr = (x) => /(로|길)\s*\d|(동|읍|면|리|가)\s+\d|\d+\s*번(지|길)/.test(x);
+    let pos = looksAddr(address) ? await geocode(address) : null;
+    let finalAddress = address;
+    if (!pos && emp.data.address) { pos = await geocode(emp.data.address); if (pos || !looksAddr(address)) finalAddress = storeAddr; }
     const jobType = clip(body.jobType, 30);
     const ref = await db.collection("jobs").add({
       status: "open", ownerUid: user.uid, employerId: emp.id,
@@ -270,7 +287,7 @@ exports.employerJobs = onRequest(
       title: clip(body.title, 60) || `${jobType} 단기 알바`, jobType,
       date, start, end, wage, headcount: clip(body.headcount, 10),
       dress: clip(body.dress, 120), skills: Array.isArray(body.skills) ? body.skills.slice(0, 10).map((x) => clip(x, 20)) : [],
-      description: clip(body.description, 1000), address, transport: clip(body.transport, 20), perks: clip(body.perks, 300),
+      description: clip(body.description, 1000), address: finalAddress, transport: clip(body.transport, 20), perks: clip(body.perks, 300),
       contact: clip(body.contact, 20) || clip(emp.data.phone, 20),
       lat: pos ? pos.lat : null, lng: pos ? pos.lng : null,
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -330,7 +347,7 @@ exports.updateProfile = onRequest(
       const storeName = clip(b.storeName, 40), bizType = clip(b.bizType, 20), address = clip(b.address, 120);
       if (!storeName || !bizType || !address) return res.status(400).json({ error: "매장명·업종·주소를 모두 채워 주세요" });
       Object.assign(upd, { storeName, bizType, address, zonecode: clip(b.zonecode, 10), addressDetail: clip(b.addressDetail, 40),
-        addressGuide: clip(b.addressGuide, 60), employeeCount: clip(b.employeeCount, 10) });
+        addressGuide: clip(b.addressGuide, 60), employeeCount: clip(b.employeeCount, 10), intro: clip(b.intro, 300) });
     }
     if ("marketingConsent" in body) upd.marketingConsent = !!body.marketingConsent;
     if (!Object.keys(upd).length) return res.status(400).json({ error: "바꿀 내용이 없어요" });
