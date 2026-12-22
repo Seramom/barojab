@@ -45,6 +45,24 @@ nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-con
 .job{cursor:pointer;flex-wrap:wrap}
 .job .more{display:none;flex-basis:100%;margin-top:10px;background:var(--misty);border-radius:12px;padding:12px 14px;font-size:.84rem;line-height:1.65;white-space:pre-line}
 .job.open .more{display:block}
+#role-switch{white-space:nowrap}
+@media (max-width:480px){body.has-switch #nav-phone{display:none}}
+.store{white-space:normal;margin:-12px -14px 12px;border-radius:12px 12px 0 0;overflow:hidden;background:#fff}
+.store .bg{height:132px;background:var(--line) center/cover no-repeat;position:relative}
+.store .bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.55))}
+.store .nm{position:absolute;left:14px;right:14px;bottom:10px;z-index:1;color:#fff;font-weight:700;font-size:1rem;line-height:1.3}
+.store .nm small{display:block;font-weight:500;font-size:.75rem;opacity:.9}
+.store .nob{padding:12px 14px 0;font-weight:700;font-size:.95rem}
+.store .nob small{display:block;font-weight:500;font-size:.75rem;color:var(--sub)}
+.store .intro{padding:10px 14px 12px;font-size:.84rem;line-height:1.6;color:var(--ink);border-bottom:1px solid var(--line)}
+.store .thumbs{display:flex;gap:6px;padding:0 14px 12px}
+.store .thumbs img{width:56px;height:56px;border-radius:8px;object-fit:cover}
+.mapbox{white-space:normal;margin-top:10px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#fff}
+.mapbox iframe{display:block;width:100%;height:190px;border:0}
+.mapbox .ml{display:flex;gap:6px;padding:8px}
+.mapbox .ml a{flex:1;text-align:center;padding:8px;border-radius:8px;background:var(--misty);color:var(--p);font-weight:700;font-size:.8rem;text-decoration:none}
+.vbadge{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;background:#E3F4EC;color:#0B7A50;font-size:.68rem;font-weight:700;vertical-align:1px}
+.preview-note{white-space:normal;font-size:.75rem;color:var(--sub);margin:-4px 0 8px}
 .job .acts{display:flex;gap:8px;margin-top:10px}
 .job .acts a,.job .acts button{flex:1;text-align:center;padding:10px;border-radius:10px;font-weight:800;font-size:.85rem;border:0;cursor:pointer;text-decoration:none;white-space:nowrap;font-family:inherit}
 .job .acts .call{background:var(--p);color:#fff}.job .acts .sms{background:#fff;color:var(--p);border:1.5px solid var(--p)}
@@ -83,7 +101,7 @@ nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-con
 <body>
 <nav>
   <a href="app.html" class="nav-logo"><img src="OJOb_logo.png" alt="OJOb"/></a>
-  <div class="nav-r"><span id="nav-phone"></span><button onclick="logout()">로그아웃</button></div>
+  <div class="nav-r"><a id="role-switch" href="#" style="display:none;font-size:.8rem;font-weight:700;color:var(--p);text-decoration:none;padding:6px 10px;border-radius:99px;background:var(--misty)"></a><span id="nav-phone"></span><button onclick="logout()">로그아웃</button></div>
 </nav>
 
 <div class="wrap">
@@ -248,7 +266,41 @@ function jobDetail(j) {
     (j.skills||[]).length && '✅ ' + j.skills.join(', '), j.transport && '🚗 ' + j.transport, j.perks && '🎁 ' + j.perks,
     j.address && '📍 ' + j.address].filter(Boolean).map(esc).join('\n');
 }
-function toggleJob(el, ev) { if (ev.target.closest('.acts')) return; el.classList.toggle('open'); }
+function toggleJob(el, ev) {
+  if (ev.target.closest('.acts') || ev.target.closest('.mapbox') || ev.target.closest('.store')) return;
+  el.classList.toggle('open');
+  const f = el.querySelector('iframe[data-src]'); if (f && el.classList.contains('open')) { f.src = f.dataset.src; f.removeAttribute('data-src'); }
+}
+// 매장 머리: 사진이 있으면 배경으로, 매장 소개, 사업자 확인 표시
+function storeBlock(j) {
+  const st = j.store || {}, ph = st.photos || [];
+  const sub = [st.bizType, st.verified ? '' : ''].filter(Boolean).join(' · ');
+  const badge = st.verified ? '<span class="vbadge">사업자 확인</span>' : '';
+  const head = ph.length
+    ? `<div class="bg" style="background-image:url('${esc(ph[0])}')"><div class="nm">${esc(j.storeName)}${badge}${sub ? `<small>${esc(sub)}</small>` : ''}</div></div>`
+    : `<div class="nob">${esc(j.storeName)}${badge}${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
+  const thumbs = ph.length > 1 ? `<div class="thumbs">${ph.slice(1).map((p, i) => `<img src="${esc(p)}" alt="매장 사진 ${i + 2}" loading="lazy"/>`).join('')}</div>` : '';
+  const intro = st.intro ? `<div class="intro">${esc(st.intro)}</div>` : '';
+  if (!ph.length && !st.intro && !st.verified) return '';
+  return `<div class="store">${head}${intro}${thumbs}</div>`;
+}
+// 지도: 열 때만 불러오고, 카카오맵으로 보기·길찾기 제공
+function mapBlock(j) {
+  if (j.lat == null || j.lng == null) return '';
+  const lat = Number(j.lat), lng = Number(j.lng), d = 0.006;
+  const src = `https://www.openstreetmap.org/export/embed.html?bbox=${lng - d},${lat - d * 0.7},${lng + d},${lat + d * 0.7}&layer=mapnik&marker=${lat},${lng}`;
+  const nm = encodeURIComponent((j.storeName || '매장').replace(/,/g, ' '));
+  const guide = j.store && j.store.addressGuide ? `<div style="padding:8px 10px 0;font-size:.8rem;color:var(--sub)">🚶 ${esc(j.store.addressGuide)}</div>` : '';
+  return `<div class="mapbox"><iframe data-src="${src}" title="${esc(j.storeName)} 위치 지도" loading="lazy"></iframe>${guide}<div class="ml"><a href="https://map.kakao.com/link/map/${nm},${lat},${lng}" target="_blank" rel="noopener">카카오맵에서 보기</a><a href="https://map.kakao.com/link/to/${nm},${lat},${lng}" target="_blank" rel="noopener">길찾기</a></div></div>`;
+}
+function jobCard(j, preview) {
+  const acts = preview ? '' : `<div class="acts">${applied.has(j.id) ? `<button class="sms" disabled>✓ 지원 완료</button>` : `<button class="call" onclick="applyTo('${esc(j.id)}', this)">지원하기</button>`}${j.contact ? `<a class="sms" href="tel:${esc(j.contact.replace(/[^0-9]/g,''))}">📞 전화</a><a class="sms" href="sms:${esc(j.contact.replace(/[^0-9]/g,''))}">💬 문자</a>` : ''}</div>`;
+  const addr = [j.address, j.store && j.store.addressDetail && !String(j.address || '').includes(j.store.addressDetail) ? j.store.addressDetail : ''].filter(Boolean).join(' ');
+  return `<div class="job${preview ? ' open' : ''}" onclick="toggleJob(this,event)"><div class="ic">${JOB_ICON[Object.keys(JOB_ICON).find(k => (j.jobType||'').includes(k))] || '💼'}</div>
+      <div><div class="t">${esc(j.title)}</div><div class="m">${esc(j.storeName)}${j.d != null ? ' · ' + j.d.toFixed(1) + 'km' : ''}${j.date ? ' · ' + esc(j.date) : ''}${j.start ? ' ' + esc(j.start) + '~' + esc(j.end) : ''}</div></div>
+      <div class="w">${j.wage ? '시급 ' + Number(j.wage).toLocaleString() + '원' : ''}</div>
+      <div class="more">${storeBlock(j)}${jobDetail({ ...j, address: addr })}${j.contact ? '\n📞 ' + esc(j.contact) : ''}${mapBlock(j)}${acts}</div></div>`;
+}
 function renderJobs() {
   const box = $('job-list');
   let list = jobs.map(j => ({ ...j, d: (myPos && j.lat != null) ? km(myPos, j) : null }));
@@ -261,11 +313,7 @@ function renderJobs() {
       ${maxKm && maxKm < 15 ? `<div style="margin-top:16px"><button class="btn ghost" onclick="setKm(${maxKm + 5})">${maxKm + 5}km로 넓혀 보기</button></div>` : ''}</div>`;
     return;
   }
-  box.innerHTML = `<h3 style="margin-bottom:6px">공고 ${list.length}개</h3>` + list.map(j => `
-    <div class="job" onclick="toggleJob(this,event)"><div class="ic">${JOB_ICON[Object.keys(JOB_ICON).find(k => (j.jobType||'').includes(k))] || '💼'}</div>
-      <div><div class="t">${esc(j.title)}</div><div class="m">${esc(j.storeName)}${j.d != null ? ' · ' + j.d.toFixed(1) + 'km' : ''}${j.date ? ' · ' + esc(j.date) : ''}${j.start ? ' ' + esc(j.start) + '~' + esc(j.end) : ''}</div></div>
-      <div class="w">${j.wage ? '시급 ' + Number(j.wage).toLocaleString() + '원' : ''}</div>
-      <div class="more">${jobDetail(j)}${j.contact ? '\n📞 ' + esc(j.contact) : ''}<div class="acts">${applied.has(j.id) ? `<button class="sms" disabled>✓ 지원 완료</button>` : `<button class="call" onclick="applyTo('${esc(j.id)}', this)">지원하기</button>`}${j.contact ? `<a class="sms" href="tel:${esc(j.contact.replace(/[^0-9]/g,''))}">📞 전화</a><a class="sms" href="sms:${esc(j.contact.replace(/[^0-9]/g,''))}">💬 문자</a>` : ''}</div></div></div>`).join('')
+  box.innerHTML = `<h3 style="margin-bottom:6px">공고 ${list.length}개</h3>` + list.map(j => jobCard(j)).join('')
     + '<p style="font-size:.75rem;color:var(--sub);margin-top:12px">공고를 누르면 자세한 내용이 보여요. 지원하면 사장님이 내 프로필·경력을 보고 연락해요. 근로계약과 급여는 사장님과 직접 진행해요.</p>';
 }
 function setKm(k) {
@@ -426,7 +474,8 @@ function editStore() {
     + field('업종', chipRow('biz', BIZ, [a.bizType || '']))
     + field('주소', `<button type="button" id="es-addr" style="${inputCss};text-align:left;background:#fff;cursor:pointer">📍 ${esc(a.address || '주소 찾기')}</button><div id="es-pc" style="display:none;height:420px;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;margin-top:8px"></div>`)
     + field('상세 주소', `<input id="es-detail" style="${inputCss}" maxlength="40" value="${esc(a.addressDetail)}"/>`)
-    + field('찾아오는 방법', `<input id="es-guide" style="${inputCss}" maxlength="60" value="${esc(a.addressGuide)}"/>`)
+    + field('찾아오는 방법', `<input id="es-guide" style="${inputCss}" maxlength="60" value="${esc(a.addressGuide)}" placeholder="예: 방이역 3번 출구에서 걸어서 3분, 건물 2층"/>`)
+    + field('매장 소개 (지원자에게 보여요)', `<textarea id="es-intro" style="${inputCss};min-height:96px;resize:vertical;line-height:1.55" maxlength="300" placeholder="예: 송파 방이동 아쿠아리움 용품점이에요. 손님 응대와 매장 정리를 함께해요. 처음이어도 차근차근 알려드려요.">${esc(a.intro || '')}</textarea>`)
     + field('평균 상시 직원 수', chipRow('emp', EMP_N, [a.employeeCount || '']))
     + `<div id="es-err" style="color:#D42A64;font-weight:700;font-size:.82rem;min-height:1em"></div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn" style="flex:1" onclick="saveStore(this)">저장하기</button><button class="btn ghost" style="flex:1" onclick="$('e-storeform').style.display='none';$('e-store-btn').style.display=''">취소</button></div>`;
   wireChips(box, ['biz', 'emp']); box.style.display = 'block'; $('e-store-btn').style.display = 'none';
@@ -440,7 +489,7 @@ function editStore() {
 async function saveStore(btn) {
   const box = $('e-storeform');
   const store = { storeName: $('es-name').value.trim(), bizType: chipVals(box, 'biz')[0] || '', address: storeAddr.address, zonecode: storeAddr.zonecode,
-    addressDetail: $('es-detail').value.trim(), addressGuide: $('es-guide').value.trim(), employeeCount: chipVals(box, 'emp')[0] || '' };
+    addressDetail: $('es-detail').value.trim(), addressGuide: $('es-guide').value.trim(), employeeCount: chipVals(box, 'emp')[0] || '', intro: $('es-intro').value.trim() };
   if (!store.storeName || !store.bizType || !store.address) { $('es-err').textContent = '매장명·업종·주소를 채워 주세요.'; return; }
   btn.disabled = true;
   try { await saveProfile({ as: 'employer', store }); Object.assign(window._meE, store); showEmployerInfo(); box.style.display = 'none'; $('e-store-btn').style.display = ''; toast('매장 정보를 저장했어요'); }
@@ -533,8 +582,19 @@ async function loadMyJobs() {
       <div class="job" onclick="toggleJob(this,event)"><div class="ic">📝</div>
         <div><div class="t">${esc(j.title)}</div><div class="m">${esc(j.date)} ${esc(j.start)}~${esc(j.end)} · <span class="${j.status === 'open' ? 'st-open">모집 중' : 'st-closed">마감'}</span> · 지원자 ${(j.applicants || []).length}명${j.lat == null ? ' · 위치 미확인' : ''}</div></div>
         <div class="w">시급 ${Number(j.wage).toLocaleString()}원</div>
-        <div class="more">${jobDetail(j)}${j.contact ? '\n📞 ' + esc(j.contact) : ''}${j.status === 'open' ? `<div class="acts"><button class="close" onclick="closeJob('${esc(j.id)}', this)">모집 마감하기</button></div>` : ''}</div></div>`).join('');
+        <div class="more">${jobDetail(j)}${j.contact ? '\n📞 ' + esc(j.contact) : ''}<div class="acts">${j.status === 'open' ? `<button class="close" onclick="closeJob('${esc(j.id)}', this)">모집 마감하기</button>` : ''}<button class="sms" onclick="previewJob('${esc(j.id)}', this)">지원자에게 보이는 모습</button></div><div class="pv" style="white-space:normal"></div></div></div>`).join('');
+    window._myJobs = list;
   } catch (e) {}
+}
+function previewJob(id, btn) {
+  const box = btn.closest('.more').querySelector('.pv');
+  if (box.innerHTML) { box.innerHTML = ''; btn.textContent = '지원자에게 보이는 모습'; return; }
+  const j = (window._myJobs || []).find(x => x.id === id); if (!j) return;
+  const a = window._meE || {};
+  const store = { photos: (storePhotos || []).slice(0, 3), intro: a.intro || '', bizType: a.bizType || '', addressGuide: a.addressGuide || '', addressDetail: a.addressDetail || '', verified: !!a.bizVerified };
+  box.innerHTML = `<p class="preview-note" style="margin-top:12px">알바생이 공고를 눌렀을 때 이렇게 보여요.${!store.photos.length || !store.intro ? ' 매장 사진과 소개를 채우면 지원자가 매장을 더 잘 알 수 있어요.' : ''}</p>` + jobCard({ ...j, storeName: j.storeName || a.storeName, store }, true);
+  const f = box.querySelector('iframe[data-src]'); if (f) { f.src = f.dataset.src; f.removeAttribute('data-src'); }
+  btn.textContent = '미리보기 닫기';
 }
 async function closeJob(id, btn) {
   btn.disabled = true; btn.textContent = '마감 중…';
@@ -549,7 +609,7 @@ function showEmployerInfo() {
   const a = window._meE;
   $('e-name').textContent = a.storeName || a.name || '';
   $('e-sub').textContent = a.address ? '📍 ' + a.address : '';
-  kv('e-kv', [['매장 이름', a.storeName], ['업종', a.bizType], ['주소', [a.address, a.addressDetail].filter(Boolean).join(' ')], ['찾아오는 방법', a.addressGuide],
+  kv('e-kv', [['매장 이름', a.storeName], ['업종', a.bizType], ['주소', [a.address, a.addressDetail].filter(Boolean).join(' ')], ['찾아오는 방법', a.addressGuide], ['매장 소개', a.intro],
     ['직원 수', a.employeeCount], ['대표자', a.name], ['사업자 확인', a.bizVerified ? '국세청 확인 완료' : '확인 대기'], ['가입 상태', a.status === '가입완료' ? '가입 완료' : '가입 진행 중']]);
 }
 function showEmployer(a) {
@@ -564,8 +624,14 @@ function showAccounts(list, phone) {
   if (!list) { $('no-account').style.display = 'block'; $('no-account').querySelector('b').textContent = '내 정보를 불러오지 못했어요'; $('no-account').querySelector('span').textContent = '잠시 후 새로고침해 주세요. 계속 안 되면 sara.lee@seedarchive.io로 알려 주세요.'; return; }
   if (!list.length) { $('no-account').style.display = 'block'; return; }
   const want = new URLSearchParams(location.search).get('as');
+  const done = list.filter(x => x.status === '가입완료');
   const a = list.find(x => x.type === want) || list[0];
   a.type === 'worker' ? showWorker(a) : showEmployer(a);
+  // 같은 번호로 알바·사장님 둘 다 가입했으면 오가기, 하나뿐이면 다른 쪽 가입 안내
+  const other = a.type === 'worker' ? 'employer' : 'worker', otherAs = other === 'worker' ? '알바로' : '사장님으로';
+  const sw = $('role-switch');
+  if (done.some(x => x.type === other)) { sw.href = 'app.html?as=' + other; sw.textContent = otherAs + ' 보기'; sw.style.display = ''; document.body.classList.add('has-switch'); }
+  else if (a.status === '가입완료') { sw.href = 'signup.html?type=' + other; sw.textContent = otherAs + '도 가입하기'; sw.style.display = ''; document.body.classList.add('has-switch'); }
 }
 async function logout() { if (window.ojobSignOut) await window.ojobSignOut(); location.href = 'index.html'; }
 </script>

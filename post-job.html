@@ -306,8 +306,9 @@ body{word-break:keep-all;}
       </div>
       <div class="form-group">
         <label class="form-label">매장 위치<span class="req">*</span></label>
-        <input type="text" class="form-input" id="addr" placeholder="예: 서울 마포구 상암산로1길 52"/>
-        <div class="form-hint">도로명 주소를 넣으면 알바가 거리로 찾을 수 있어요.</div>
+        <div style="display:flex;gap:8px"><input type="text" class="form-input" id="addr" placeholder="예: 서울 마포구 상암산로1길 52" style="flex:1"/><button type="button" class="form-input" id="addr-find" style="flex:none;width:auto;padding:0 14px;cursor:pointer;font-weight:700;background:#fff">주소 찾기</button></div>
+        <div id="addr-pc" style="display:none;height:420px;border:1.5px solid #E7E4EE;border-radius:12px;overflow:hidden;margin-top:8px"></div>
+        <div class="form-hint" id="addr-hint">매장 등록 주소가 자동으로 들어가요. 다른 곳에서 일하면 '주소 찾기'로 바꿔 주세요. 지원자에게 지도로 보여요.</div>
       </div>
       <div class="form-group">
         <label class="form-label">주차 가능 여부</label>
@@ -524,6 +525,7 @@ async function submitJob() {
   if (j.wage < minWage()) return fail(`시급은 최저임금 ${minWage().toLocaleString()}원 이상이어야 해요.`);
   if (!j.description.trim()) return fail('주요 업무를 입력해 주세요.');
   if (!j.address.trim()) return fail('매장 위치를 입력해 주세요.');
+  if (!/(로|길)\s*\d|(동|읍|면|리|가)\s+\d|\d+\s*번(지|길)/.test(j.address)) return fail("매장 위치는 도로명 주소로 넣어 주세요. '주소 찾기'를 누르면 쉽게 찾을 수 있어요.");
   if (j.contact.replace(/\D/g, '').length < 9) return fail('알바가 연락할 번호를 입력해 주세요.');
   if (!window.ojobToken) return fail('로그인이 필요해요.');
   btn.disabled = true; btn.textContent = '올리는 중…'; msg.textContent = '';
@@ -563,12 +565,24 @@ function closeModal() {
       if (!emp) return gate('사장님 가입이 필요해요', '이 번호는 사장님으로 가입돼 있지 않아요. 사장님으로 가입하면 바로 공고를 올릴 수 있어요.', '사장님으로 가입하기', 'signup.html?type=employer');
       if (!emp.bizVerified) return gate('사업자 확인이 필요해요', '국세청 사업자 확인을 마친 사장님만 공고를 올릴 수 있어요. 사장님 가입에서 사업자 확인을 다시 진행해 주세요.', '사업자 확인하러 가기', 'signup.html?type=employer');
       const addr = [emp.address, emp.addressDetail].filter(Boolean).join(' ');
-      if (addr && !document.getElementById('addr').value) document.getElementById('addr').value = emp.address || '';
+      if (addr && !document.getElementById('addr').value) document.getElementById('addr').value = addr;
       const ph = (u.phoneNumber || '').replace('+82', '0').replace(/(\d{3})(\d{3,4})(\d{4})/, '$1-$2-$3');
       if (!document.getElementById('contact').value) document.getElementById('contact').value = ph;
     } catch (e) {}
   });
   refreshMin();
+</script>
+<script>
+// 주소 찾기 (다음 우편번호): 고르면 주소 칸을 채워요
+document.getElementById('addr-find').onclick = async () => {
+  const pc = document.getElementById('addr-pc');
+  try {
+    if (!(window.daum && daum.Postcode)) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+  } catch (e) { document.getElementById('addr-hint').textContent = '주소 검색을 불러오지 못했어요. 도로명 주소를 직접 적어 주세요.'; return; }
+  pc.style.display = 'block'; pc.innerHTML = '';
+  new daum.Postcode({ oncomplete(d) { const road = d.roadAddress || d.jibunAddress || d.address; const extra = [d.bname, d.buildingName].filter(Boolean).join(', ');
+    document.getElementById('addr').value = road + (extra ? ` (${extra})` : ''); pc.style.display = 'none'; document.getElementById('addr').dispatchEvent(new Event('input', { bubbles: true })); }, width: '100%', height: '100%' }).embed(pc);
+};
 </script>
 <script src="/pwa.js" defer></script>
 </body>
