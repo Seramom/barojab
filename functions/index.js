@@ -67,12 +67,15 @@ function cleanForeign(f) {
   return o;
 }
 const fxStudent = (f) => !!(f && f.on && (f.status === "student" || f.status === "trainee"));
+// 유학생 학교 이메일 인증 결과는 schoolChecks/{알바 문서 id}에 서버만 써요 (이메일 주소는 저장하지 않고 학교 도메인만)
+const SCHOOL_RE = /^[^@\s]+@([a-z0-9-]+\.)+ac\.kr$/i;
+function schoolView(d) { return d && d.exists && d.data().domain ? { domain: d.data().domain } : null; }
 // 사장님에게 보여줄 지원자 프로필 (지원한 경우에만)
 function applicantView(id, v) {
   return { id, name: v.name || "", age: ageFrom(v.birthDate), photo: typeof v.photo === "string" ? v.photo : "",
     phone: v.phone || "", regions: v.regions || [], jobTypes: v.jobTypes || [],
     availableDays: v.availableDays || [], availableTimes: v.availableTimes || [], careers: Array.isArray(v.careers) ? v.careers : [],
-    intro: v.intro || "", joinedAt: v.registeredAt || "", foreign: cleanForeign(v.foreign) };
+    intro: v.intro || "", joinedAt: v.registeredAt || "", foreign: cleanForeign(v.foreign), school: null };
 }
 function todayKST() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
 function minWage(date) { return date >= "2027-01-01" ? 10700 : 10320; }
@@ -180,6 +183,8 @@ exports.myAccount = onRequest(
         });
       }
     }
+    const wk = accounts.filter((a) => a.type === "worker");
+    if (wk.length) (await db.getAll(...wk.map((a) => db.collection("schoolChecks").doc(a.id)))).forEach((d, i) => { wk[i].school = schoolView(d); });
     accounts.sort((a, b) => (a.status === "가입완료" ? -1 : 1) - (b.status === "가입완료" ? -1 : 1));
     return res.json({ accounts });
   }
@@ -260,6 +265,8 @@ exports.employerJobs = onRequest(
       const wids = [...new Set(live.map((d) => d.data().workerId))];
       const wdocs = wids.length ? await db.getAll(...wids.map((w) => db.collection("workers").doc(w))) : [];
       const wmap = Object.fromEntries(wdocs.filter((d) => d.exists).map((d) => [d.id, applicantView(d.id, d.data())]));
+      const sdocs = Object.keys(wmap).length ? await db.getAll(...Object.keys(wmap).map((w) => db.collection("schoolChecks").doc(w))) : [];
+      sdocs.forEach((d) => { if (wmap[d.id]) wmap[d.id].school = schoolView(d); });
       jobs.forEach((j) => {
         j.applicants = live.filter((d) => d.data().jobId === j.id && wmap[d.data().workerId])
           .map((d) => ({ appId: d.id, at: d.data().createdAt && d.data().createdAt.toMillis ? d.data().createdAt.toMillis() : 0, message: d.data().message || "", ...wmap[d.data().workerId] }))
@@ -330,6 +337,19 @@ exports.updateProfile = onRequest(
     if (!user) return res.status(401).json({ error: "로그인이 필요해요" });
     const body = req.body || {};
     const upd = {}, col = body.as === "employer" ? "employers" : "workers";
+
+    // 유학생 학교 이메일 인증: Firebase가 보낸 메일 링크를 눌러 확인된 주소가 .ac.kr이면 학교 도메인만 기록
+    if (body.schoolCheck === true) {
+      const email = String(user.email || "").toLowerCase();
+      if (!email || !user.email_verified) return res.status(400).json({ error: "메일함에서 인증 링크를 먼저 눌러 주세요" });
+      const m = SCHOOL_RE.exec(email); if (!m) return res.status(400).json({ error: "학교 이메일(.ac.kr)만 인증할 수 있어요" });
+      const domain = email.split("@")[1];
+      const ws = (await findAccountsByPhone(user.phone_number)).filter((a) => a.col === "workers");
+      if (!ws.length) return res.status(404).json({ error: "가입한 기록이 없어요" });
+      const db0 = admin.firestore();
+      await Promise.all(ws.map((a) => db0.collection("schoolChecks").doc(a.id).set({ domain, uid: user.uid, at: admin.firestore.FieldValue.serverTimestamp() })));
+      return res.json({ ok: true, school: { domain } });
+    }
 
     if (col === "workers" && "careers" in body) {
       const list = body.careers;
@@ -459,7 +479,9 @@ exports.deleteAccount = onRequest(
     if (!user) return res.status(401).json({ error: "로그인이 필요해요" });
     if (!req.body || req.body.confirm !== "탈퇴") return res.status(400).json({ error: "확인 문구를 입력해 주세요" });
     const db = admin.firestore();
-    const refs = (await findAccountsByPhone(user.phone_number)).map((a) => db.collection(a.col).doc(a.id));
+    const mineAll = await findAccountsByPhone(user.phone_number);
+    const refs = mineAll.map((a) => db.collection(a.col).doc(a.id));
+    mineAll.filter((a) => a.col === "workers").forEach((a) => refs.push(db.collection("schoolChecks").doc(a.id)));
     const jobs = await db.collection("jobs").where("ownerUid", "==", user.uid).get();
     const appsW = await db.collection("applications").where("workerUid", "==", user.uid).get();
     const appsE = await db.collection("applications").where("ownerUid", "==", user.uid).get();

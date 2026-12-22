@@ -99,7 +99,7 @@ nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-con
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"/>
 <link rel="stylesheet" href="/fonts/pretendard.css"/>
 <link rel="stylesheet" href="/ui.css"/>
-<style>#fx-fl[hidden]{display:none}.fx-mini{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:4px;background:#F6F2FF;color:#5A22D6;font-size:.72rem;font-weight:600;vertical-align:2px}
+<style>#w-badges .fx-badges{margin-left:4px;vertical-align:2px}#fx-fl[hidden]{display:none}.fx-mini{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:4px;background:#F6F2FF;color:#5A22D6;font-size:.72rem;font-weight:600;vertical-align:2px}
 .fl-k .fx-en,#fx-chips .fx-en{display:block;font-size:.72em;font-weight:400;opacity:.75;line-height:1.2}</style>
 <script src="/i18n.js"></script>
 <script src="/foreign.js"></script>
@@ -129,7 +129,7 @@ nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-con
   <!-- ───────── 알바생 홈 ───────── -->
   <div id="worker" style="display:none">
     <div class="row">
-      <div class="hello"><span id="w-name"></span>님, 오늘도 반가워요<small id="w-sub"></small></div>
+      <div class="hello"><span id="w-name"></span>님, 오늘도 반가워요 <span id="w-badges"></span><small id="w-sub"></small></div>
       <span class="badge">알바생</span>
     </div>
     <div class="tabs" role="tablist">
@@ -178,6 +178,7 @@ nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-con
             <p class="sub" style="margin-top:6px">사장님이 지원자를 볼 때 보이는 사진이에요.</p></div>
         </div>
         <dl class="kv" id="w-kv"></dl>
+        <div id="w-school"></div>
         <button class="btn ghost" id="w-basic-btn" onclick="editBasic()" style="margin-top:12px">기본 정보 고치기</button>
         <div id="w-basic" style="display:none;margin-top:14px"></div></div>
       <div class="card"><div class="row"><div><h3>내 경력</h3><p class="sub">사장님이 내 지원을 볼 때 함께 보는 경력이에요.</p></div><button class="btn ghost" id="career-edit-btn" onclick="editCareers()">경력 쓰기</button></div>
@@ -309,7 +310,8 @@ function mapBlock(j) {
 }
 function jobCard(j, preview) {
   const F = window.OJobForeign, me = window._me || {}, fx = F && !preview ? F.checkJob(me.foreign, j) : { block: null, notes: [] };
-  const fxHtml = F ? F.jobTag(j) + (fx.block ? F.notesHtml([fx.block], 'fx-block') : '') + F.notesHtml(fx.notes, 'fx-warn') : '';
+  const fxOn = !preview && me.foreign && me.foreign.on;
+  const fxHtml = F ? F.jobTag(j) + (fx.block ? F.notesHtml([fx.block], 'fx-block') : '') + F.notesHtml(fx.notes, 'fx-warn') + (fxOn ? F.noticeHtml() : '') : '';
   if (fx.block && !preview && !applied.has(j.id)) return jobCardBody(j, preview, fxHtml, `<div class="acts"><button class="sms" disabled>지원할 수 없어요 · Not allowed</button></div>`);
   return jobCardBody(j, preview, fxHtml);
 }
@@ -476,10 +478,10 @@ function renderApplicants(jobs) {
   $('e-applist').innerHTML = withApps.map(j => `<div class="card"><h3>${esc(j.title)} <small style="color:var(--sub);font-weight:600">${esc(j.date)} ${esc(j.start)}~${esc(j.end)}</small></h3>
     ${j.applicants.map(a => { const ph = (a.phone || '').replace(/[^0-9]/g, ''); return `<div class="job" style="cursor:default">
       <div class="ic" style="${a.photo ? `background:url(${a.photo}) center/cover;` : ''}border-radius:50%">${a.photo ? '' : ''}</div>
-      <div style="flex:1;min-width:0"><div class="t">${esc(a.name)}${a.age != null ? ` <span style="color:var(--sub);font-weight:600">만 ${a.age}세</span>` : ''}${a.age != null && a.age < 18 ? ' <span class="pbadge" style="background:#FFF3DC;color:#8A4B00">연소자 · 친권자 동의서 필요</span>' : ''}</div>
+      <div style="flex:1;min-width:0"><div class="t">${esc(a.name)}${a.age != null ? ` <span style="color:var(--sub);font-weight:600">만 ${a.age}세</span>` : ''}${window.OJobForeign ? ' ' + OJobForeign.badges(a.foreign, a.school) : ''}${a.age != null && a.age < 18 ? ' <span class="pbadge" style="background:#FFF3DC;color:#8A4B00">연소자 · 친권자 동의서 필요</span>' : ''}</div>
         <dl class="jd ap-kv">${[['관심 지역', (a.regions || []).join(', ')], ['희망 직종', (a.jobTypes || []).map(normV).join(', ')], ['가능 요일', (a.availableDays || []).join(' ')], ['가능 시간', (a.availableTimes || []).join(', ')],
           ['경력', (a.careers || []).length ? a.careers.length + '곳' + ((a.careers || []).filter(c => c.verified).length ? ` (사장님 확인 ${a.careers.filter(c => c.verified).length}곳)` : '') : '없음'], ['지원', a.at ? new Date(a.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '']].filter(r => r[1]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
-        ${window.OJobForeign ? OJobForeign.employerNote(a.foreign, j) : ''}
+        ${window.OJobForeign ? OJobForeign.employerNote(a.foreign, j, a.school) : ''}
         ${a.message ? `<div class="ap-quote"><span>지원하며 남긴 말</span>${esc(a.message)}</div>` : ''}
         ${a.intro ? `<div class="ap-quote"><span>자기소개</span>${esc(a.intro)}</div>` : ''}
         ${a.careers && a.careers.length ? `<div style="margin-top:6px">${OJobCareer.render(a.careers)}</div>` : '<div class="m" style="margin-top:4px">경력 없음</div>'}
@@ -519,7 +521,7 @@ async function saveBasic(btn) {
   if (miss) { $('eb-err').textContent = miss + '을(를) 채워 주세요.'; return; }
   if ($('eb-fx')) { const f = OJobForeign.read($('eb-fx')), fe = OJobForeign.error(f); if (fe) { $('eb-err').textContent = fe; return; } basic.foreign = OJobForeign.clean(f); }
   btn.disabled = true;
-  try { await saveProfile({ basic }); Object.assign(window._me, basic); drawProfile(); syncFx(); renderJobs(); $('w-name').textContent = basic.name; $('w-sub').textContent = '관심 지역 · ' + basic.regions.join(', '); box.style.display = 'none'; $('w-basic-btn').style.display = ''; toast('기본 정보를 저장했어요'); }
+  try { await saveProfile({ basic }); Object.assign(window._me, basic); drawProfile(); syncFx(); drawFx(); renderJobs(); $('w-name').textContent = basic.name; $('w-sub').textContent = '관심 지역 · ' + basic.regions.join(', '); box.style.display = 'none'; $('w-basic-btn').style.display = ''; toast('기본 정보를 저장했어요'); }
   catch (e) { $('eb-err').textContent = e.message; }
   btn.disabled = false;
 }
@@ -619,12 +621,46 @@ function drawProfile() {
   kv('w-kv', [['이름', a.name], ['나이', a.age != null ? '만 ' + a.age + '세' : ''], ['관심 지역', (a.regions||[]).join(', ')], ['희망 직종', (a.jobTypes||[]).join(', ')],
     ['가능 요일', (a.availableDays||[]).join(', ')], ['가능 시간', (a.availableTimes||[]).join(', ')], ['경력', (a.careers||[]).length ? a.careers.length + '곳' : '없음'], ['자기소개', a.intro || '아직 없어요 · 기본 정보 고치기에서 쓸 수 있어요'], ['외국인 정보', a.foreign && a.foreign.on && window.OJobForeign ? OJobForeign.summary(a.foreign) + ((c => c ? ' · ' + c.ko : '')(OJobForeign.capText(a.foreign))) : ''], ['가입 상태', a.status === '가입완료' ? '가입 완료' : '가입 진행 중']]);
 }
+// 외국인 배지와 학교 이메일 인증 칸
+function drawFx() {
+  const a = window._me || {}, F = window.OJobForeign; if (!F) return;
+  $('w-badges').innerHTML = F.badges(a.foreign, a.school);
+  const box = $('w-school'); box.innerHTML = F.schoolBox(a.foreign, a.school);
+  const send = box.querySelector('.fx-send'); if (!send) return;
+  const msg = box.querySelector('.fx-msg'), chk = box.querySelector('.fx-check');
+  const say = (t, err) => { msg.textContent = t; msg.classList.toggle('err', !!err); };
+  send.onclick = async () => {
+    const email = box.querySelector('.fx-email').value.trim().toLowerCase();
+    if (!/^[^@\s]+@([a-z0-9-]+\.)+ac\.kr$/.test(email)) return say('학교 이메일(.ac.kr)을 입력해 주세요.', true);
+    send.disabled = true; say('보내는 중…');
+    try { await window.ojobSchoolMail(email); say('인증 메일을 보냈어요. 메일함에서 링크를 누른 뒤 아래 버튼을 눌러 주세요.'); chk.hidden = false; }
+    catch (e) { say(schoolErr(e), true); }
+    send.disabled = false;
+  };
+  chk.onclick = () => checkSchool();
+}
+function schoolErr(e) {
+  const c = (e && e.code) || '';
+  if (c.includes('requires-recent-login')) return '보안을 위해 로그아웃 후 다시 로그인하고 시도해 주세요.';
+  if (c.includes('email-already-in-use')) return '이미 다른 계정에서 쓰는 메일이에요.';
+  if (c.includes('invalid-email')) return '학교 이메일(.ac.kr)을 입력해 주세요.';
+  if (c.includes('operation-not-allowed')) return '학교 메일 인증을 아직 쓸 수 없어요. 잠시 후 다시 시도해 주세요.';
+  return (e && e.message) || '인증 메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요.';
+}
+async function checkSchool(auto) {
+  const box = $('w-school'), msg = box && box.querySelector('.fx-msg');
+  try {
+    if (window.ojobFreshToken) await window.ojobFreshToken();
+    const out = await saveProfile({ schoolCheck: true });
+    window._me.school = out.school; drawFx(); toast('학교 인증을 마쳤어요');
+  } catch (e) { if (msg) { msg.textContent = e.message; msg.classList.add('err'); } else if (!auto) toast(e.message); }
+}
 function showWorker(a) {
   myCareers = a.careers || []; drawCareers(); drawPhoto(a.photo);
   $('worker').style.display = 'block';
   $('w-name').textContent = a.name || '알바';
   $('w-sub').textContent = (a.regions || []).length ? '관심 지역 · ' + a.regions.join(', ') : '';
-  window._me = a; drawProfile(); syncFx();
+  window._me = a; drawProfile(); syncFx(); drawFx();
   const types = (a.jobTypes || []).slice(0, 5);
   $('type-chips').innerHTML = types.length ? ['전체 직종', ...types].map((t, i) => `<button class="chip${i ? '' : ' on'}" data-t="${i ? esc(t) : ''}">${esc(t)}</button>`).join('') : '';
   $('type-chips').querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
@@ -719,6 +755,13 @@ async function logout() { if (window.ojobSignOut) await window.ojobSignOut(); lo
     appId: "1:862980916981:web:6594716e3d7818911727bc"
   });
   const auth = getAuth(app);
+  // 학교 이메일 인증: Firebase가 그 주소로 확인 메일을 보내고, 링크를 누르면 계정 메일이 확인된 상태가 돼요
+  window.ojobSchoolMail = async (email) => {
+    const m = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js");
+    if (!m.verifyBeforeUpdateEmail || !auth.currentUser) throw new Error('잠시 후 다시 시도해 주세요.');
+    await m.verifyBeforeUpdateEmail(auth.currentUser, email, { url: location.origin + '/app.html?school=1' });
+  };
+  window.ojobFreshToken = async () => { if (auth.currentUser.reload) await auth.currentUser.reload(); return auth.currentUser.getIdToken(true); };
   window.ojobSignOut = () => { try{localStorage.removeItem('ojob_in');}catch(e){} return signOut(auth); };
   onAuthStateChanged(auth, async u => {
     if (!u) { try{localStorage.removeItem('ojob_in');}catch(e){} location.replace('login.html?next=app'); return; }
@@ -728,6 +771,9 @@ async function logout() { if (window.ojobSignOut) await window.ojobSignOut(); lo
       const t = await u.getIdToken();
       const r = await fetch("https://asia-northeast3-ojob-75ce8.cloudfunctions.net/myAccount", { headers: { Authorization: "Bearer " + t } });
       showAccounts(r.ok ? (await r.json()).accounts : null, u.phoneNumber);
+      if (new URLSearchParams(location.search).get('school') === '1' && window._me && window.checkSchool) {
+        openTab('w-profile'); history.replaceState(null, '', location.pathname); checkSchool(true);
+      }
     } catch (e) { showAccounts(null, u.phoneNumber); }
   });
 </script>

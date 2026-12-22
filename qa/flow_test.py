@@ -27,7 +27,7 @@ with sync_playwright() as pw:
     pg.goto(BASE + '/login.html?joined=1&next=app&phone=01049914802'); pg.wait_for_timeout(400)
     ok('가입 후 로그인: 번호 미리 채움·안내', pg.input_value('#phone') == '010-4991-4802' and '가입을 마쳤어요' in pg.inner_text('#card-title'))
     pg.goto(BASE + '/index.html'); pg.wait_for_timeout(400)
-    ok('첫 화면 외국인 안내(한·영)', pg.locator('.fx-door').is_visible() and 'Foreigners' in pg.inner_text('.fx-door') and pg.locator('.fx-langs-row a').count() == 6)
+    ok('첫 화면 외국인 안내 한 줄(한·영)', pg.locator('.fx-line').is_visible() and '외국인·유학생도 가입할 수 있어요' in pg.inner_text('.fx-line') and 'Foreigners' in pg.inner_text('.fx-line') and pg.locator('.fx-line a[lang="en"]').count() == 1)
     pg.goto(BASE + '/signup.html?type=worker&fx=1'); pg.wait_for_timeout(500)
     ok('외국인 안내로 들어오면 체크됨', pg.evaluate("document.querySelector('#fx-signup .fx-toggle').checked"))
     pg.goto(BASE + '/p/ojob/'); pg.wait_for_url('**/portfolio.html', timeout=5000)
