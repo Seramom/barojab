@@ -539,8 +539,9 @@ Safari로 열기|Open in Safari
     const box = document.createElement('div'); box.id = 'lang-sel'; box.className = 'lang-sel notranslate'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Language / 언어');
     box.innerHTML = [['ko', '한국어'], ['en', 'EN']].map(([c, n]) => `<button type="button" lang="${c}" data-l="${c}" aria-pressed="${c === lang}"${c === lang ? ' class="on"' : ''}>${n}</button>`).join('');
     box.onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.l === lang) return; try { localStorage.setItem('ojob_lang', b.dataset.l); } catch (x) {} const u = new URL(location.href); u.searchParams.delete('lang'); location.replace(u.toString()); };
-    const host = nav.querySelector('.r, .nav-right, .nav-actions, .nav-r') || nav.lastElementChild || nav;
-    host.insertBefore(box, host.firstChild);
+    const host = nav.querySelector('.r, .nav-right, .nav-actions, .nav-r');
+    if (host) host.insertBefore(box, host.firstChild);
+    else { const last = nav.lastElementChild; if (last && last !== nav.firstElementChild && !/^(A|BUTTON)$/.test(last.tagName)) last.insertBefore(box, last.firstChild); else nav.insertBefore(box, last && last !== nav.firstElementChild ? last : null); }
   }
   const css = `.lang-sel{display:inline-flex;border:1px solid #D1D6DB;border-radius:8px;overflow:hidden;margin-right:8px;flex:none;vertical-align:middle;background:#fff}
   .lang-sel button{font:inherit;font-size:.8rem;font-weight:500;color:#4E5968;background:#fff;border:0;padding:6px 9px;cursor:pointer;white-space:nowrap;line-height:1.2}
