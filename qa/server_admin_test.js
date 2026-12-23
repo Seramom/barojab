@@ -63,14 +63,15 @@ function call(fn, { method = 'GET', body, token = 'x', origin = 'https://ojob.co
   const checks = []; const ok = (n, c) => checks.push([n, !!c]);
   const day = 86400e3;
   store.workers = {
-    w1: { status: '가입완료', phone: '010-1111-0001', createdAt: ts(now - 1000), registeredAt: new Date(now - 500).toISOString(), foreign: { on: true, status: 'student' } },
+    w1: { status: '가입완료', name: '응우옌', regions: ['마포구'], phone: '010-1111-0001', createdAt: ts(now - 1000), registeredAt: new Date(now - 500).toISOString(), foreign: { on: true, status: 'student' } },
     w2: { status: '가입중', phone: '010-1111-0002', birthDate: '2000-01-01', createdAt: ts(now - 2000) },               // 2단계까지
     w3: { status: '가입중', phone: '010-1111-0003', createdAt: ts(now - 3 * day) },                                      // 1단계까지
     w4: { status: '가입중', type: 'worker', createdAt: ts(now - 3000) },                                                  // 예전 빈 기록
     w5: { status: '가입완료', phone: '010-1111-0005', createdAt: ts(now - 20 * day), registeredAt: new Date(now - 20 * day).toISOString() },
   };
   store.employers = { e1: { status: '가입완료', phone: '010-2222-0001', storeName: 'A', address: 'x', storePhotos: [], createdAt: ts(now - 1 * day), registeredAt: new Date(now - day).toISOString() } };
-  store.jobs = { j1: { status: 'open', createdAt: ts(now - 100) }, j2: { status: 'closed', createdAt: ts(now - 5 * day) } };
+  store.schoolChecks = { w1: { domain: 'snu.ac.kr' } };
+  store.jobs = { j1: { status: 'open', foreignOk: true, createdAt: ts(now - 100) }, j2: { status: 'closed', createdAt: ts(now - 5 * day) } };
   store.applications = { a1: { status: '지원', createdAt: ts(now - 100) }, a2: { status: '취소', createdAt: ts(now - 100) } };
 
   // 방문 집계
@@ -99,6 +100,9 @@ function call(fn, { method = 'GET', body, token = 'x', origin = 'https://ojob.co
   ok('오늘 방문', t.uniques === 1 && t.views === 3);
   ok('공고·지원 (취소 제외)', d.total.openJobs === 1 && d.total.jobs === 2 && d.total.apps === 1 && t.jobs === 1 && t.apps === 1);
   ok('가입 단계 (최근 7일)', JSON.stringify(d.funnel.workers) === JSON.stringify([0, 3, 2, 1, 1, 1, 1]));
+  ok('비자 유형별', d.visa.student === 1 && d.visa.free === 0);
+  ok('외국인 가능 공고', d.total.foreignJobs === 1);
+  ok('오늘 가입자 목록', d.todayList.length === 1 && d.todayList[0].name === '응우옌' && d.todayList[0].region === '마포구' && d.todayList[0].school === true && !('id' in d.todayList[0]));
   ok('멈춘 사람 목록 (개인정보 없음)', d.stuck.length === 2 && d.stuck.every(s => Object.keys(s).sort().join() === 'at,step,type'));
 
   // 탈퇴 집계

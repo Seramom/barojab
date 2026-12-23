@@ -42,7 +42,9 @@ import random
 DAYS = [(datetime.date.fromisoformat(KST.date().isoformat()) - datetime.timedelta(days=13 - i)).isoformat() for i in range(14)]
 STATS = {'today': DAYS[-1], 'countingSince': '2026-12-23',
   'days': [{'date': d, 'startW': i % 4, 'startE': i % 2, 'doneW': i % 3, 'doneE': i % 2, 'doneFx': 1 if i == 13 else 0, 'withdraw': 1 if i == 12 else 0, 'views': 20 + i * 3, 'uniques': 8 + i, 'jobs': i % 2, 'apps': i % 3} for i, d in enumerate(DAYS)],
-  'total': {'workers': 31, 'employers': 7, 'foreignWorkers': 4, 'inProgress': 6, 'ghost': 3, 'openJobs': 5, 'jobs': 9, 'apps': 14},
+  'total': {'workers': 31, 'employers': 7, 'foreignWorkers': 4, 'inProgress': 6, 'ghost': 3, 'openJobs': 5, 'jobs': 9, 'foreignJobs': 2, 'apps': 14},
+  'visa': {'free': 1, 'student': 2, 'trainee': 1, 'other': 0},
+  'todayList': [{'type': '알바', 'name': 'Nguyen An', 'region': '마포구', 'at': 1797990000000, 'foreign': 'student', 'school': True}, {'type': '사장님', 'name': '친구네 카페', 'region': '서울 마포구', 'at': 1797980000000, 'foreign': '', 'school': False}],
   'funnel': {'workers': [0, 20, 16, 12, 11, 10, 9], 'employers': [0, 6, 5, 4, 3, 3, 3]},
   'stuck': [{'type': '알바', 'step': 2, 'at': 1797990000000}, {'type': '사장님', 'step': 4, 'at': 1797980000000}]}
 state = {}
@@ -79,11 +81,13 @@ def run(pw, label, device):
     c = ctx(b, pw, device, '+821088880000'); pg = c.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(BASE + '/admin.html'); pg.wait_for_selector('.kpis', timeout=5000)
     t = pg.inner_text('main')
-    ok('오늘 방문자·가입·탈퇴', '오늘 방문자' in t and '21' in pg.inner_text('.kpis .kpi:nth-child(1)') and '오늘 탈퇴' in t)
+    k = pg.inner_text('.kpis.five')
+    ok('숫자 4칸: 알바·외국인·사장님·공고', '31' in k and 'D-2 유학생 2' in k and 'F비자 (F-2·4·5·6) 1' in k and '7' in k and '외국인 가능 2' in k)
+    ok('오늘 가입자 목록·학교 인증', pg.locator('table.tl tbody tr').count() == 2 and '학교 인증' in pg.inner_text('table.tl') and 'Nguyen An' in pg.inner_text('table.tl'))
+    ok('최근 7일 추이', pg.locator('.chart.seven .c').count() == 7)
+    ok('오늘 방문자·탈퇴', '오늘 방문자' in t and '오늘 탈퇴' in t)
     ok('이탈율', '가입 이탈율 55%' in t and '가입 이탈율 50%' in t)
-    ok('전체 회원·외국인', '31명' in t and '4명' in t)
-    ok('14일 표·차트', pg.locator('tbody tr').count() == 14 and pg.locator('.chart .c').count() == 14 and pg.locator('tr.today').count() == 1)
-    ok('멈춘 사람 단계', '알바 · 기본 정보까지' in t and '사장님 · 매장 주소까지' in t)
+    ok('14일 표', pg.locator('details tbody tr').count() == 14 and pg.locator('tr.today').count() == 1)
     ok('검색 노출 안 됨', pg.get_attribute('meta[name=robots]', 'content') == 'noindex, nofollow')
     ok('가로 넘침 없음', pg.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'))
     ok('로컬에선 방문 집계 안 보냄', not state.get('track'))

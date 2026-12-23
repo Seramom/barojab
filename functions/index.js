@@ -621,18 +621,25 @@ exports.adminStats = onRequest(
     const row = () => ({ startW: 0, startE: 0, doneW: 0, doneE: 0, doneFx: 0, withdraw: 0, views: 0, uniques: 0, jobs: 0, apps: 0 });
     const by = Object.fromEntries(days.map((d) => [d, row()]));
     const fields = ["status", "createdAt", "registeredAt", "phone", "birthDate", "regions", "availableDays", "careerMethod", "foreign",
-      "bizNumber", "storeName", "address", "storePhotos"];
+      "bizNumber", "storeName", "address", "storePhotos", "name", "sido", "sigungu"];
     const [ws, es, jobs, apps, stats] = await Promise.all([
       db.collection("workers").select(...fields).get(), db.collection("employers").select(...fields).get(),
-      db.collection("jobs").select("createdAt", "status").get(), db.collection("applications").select("createdAt", "status").get(),
+      db.collection("jobs").select("createdAt", "status", "foreignOk").get(), db.collection("applications").select("createdAt", "status").get(),
       db.getAll(...days.map((d) => db.collection("statsDaily").doc(d)))]);
-    const total = { workers: 0, employers: 0, foreignWorkers: 0, inProgress: 0, ghost: 0, openJobs: 0, jobs: jobs.size, apps: 0 };
+    const total = { workers: 0, employers: 0, foreignWorkers: 0, inProgress: 0, ghost: 0, openJobs: 0, jobs: jobs.size, foreignJobs: 0, apps: 0 };
+    const visa = { free: 0, student: 0, trainee: 0, other: 0 }, todayList = [];
     const funnel = { workers: [0, 0, 0, 0, 0, 0, 0], employers: [0, 0, 0, 0, 0, 0, 0] };
     const weekAgo = Date.now() - 7 * 86400e3, stuck = [];
     for (const [col, snap] of [["workers", ws], ["employers", es]]) {
       snap.docs.forEach((d) => {
         const v = d.data(), done = v.status === "가입완료", c = tsMs(v.createdAt), r = tsMs(v.registeredAt) || c, step = reachedStep(col, v);
-        if (done) { total[col]++; if (col === "workers" && v.foreign && v.foreign.on) total.foreignWorkers++; }
+        if (done) {
+          total[col]++;
+          if (col === "workers" && v.foreign && v.foreign.on) { total.foreignWorkers++; visa[visa[v.foreign.status] !== undefined ? v.foreign.status : "other"]++; }
+          if (kstDate(r) === today) todayList.push({ id: d.id, type: col === "workers" ? "알바" : "사장님", name: String(col === "employers" && v.storeName ? v.storeName : (v.name || "")).slice(0, 40),
+            region: col === "workers" ? (Array.isArray(v.regions) ? v.regions.slice(0, 3).join(", ") : "") : [v.sido, v.sigungu].filter(Boolean).join(" "),
+            at: r, foreign: col === "workers" && v.foreign && v.foreign.on ? (v.foreign.status || "other") : "", school: false });
+        }
         else if (step === 0) total.ghost++; else total.inProgress++;
         const sd = kstDate(c); if (by[sd] && step > 0) by[sd][col === "workers" ? "startW" : "startE"]++;
         if (done) { const dd = kstDate(r); if (by[dd]) { by[dd][col === "workers" ? "doneW" : "doneE"]++; if (col === "workers" && v.foreign && v.foreign.on) by[dd].doneFx++; } }
@@ -640,10 +647,13 @@ exports.adminStats = onRequest(
         if (!done && step > 0 && c >= weekAgo) stuck.push({ type: col === "workers" ? "알바" : "사장님", step, at: c });
       });
     }
-    jobs.docs.forEach((d) => { const v = d.data(); if (v.status === "open") total.openJobs++; const k = kstDate(tsMs(v.createdAt)); if (by[k]) by[k].jobs++; });
+    jobs.docs.forEach((d) => { const v = d.data(); if (v.status === "open") total.openJobs++; if (v.foreignOk) total.foreignJobs++; const k = kstDate(tsMs(v.createdAt)); if (by[k]) by[k].jobs++; });
     apps.docs.forEach((d) => { const v = d.data(); if (v.status === "취소") return; total.apps++; const k = kstDate(tsMs(v.createdAt)); if (by[k]) by[k].apps++; });
     stats.forEach((d) => { if (!d.exists) return; const v = d.data(); const b = by[d.id]; if (!b) return;
       b.withdraw = (v.withdrawWorker || 0) + (v.withdrawEmployer || 0); b.views = v.views || 0; b.uniques = v.uniques || 0; b.visits = v.visits || {}; });
-    return res.json({ today, days: days.map((d) => ({ date: d, ...by[d] })), total, funnel,
+    const tw = todayList.filter((x) => x.type === "알바");
+    if (tw.length) (await db.getAll(...tw.map((x) => db.collection("schoolChecks").doc(x.id)))).forEach((d, i) => { tw[i].school = !!schoolView(d); });
+    todayList.forEach((x) => delete x.id);
+    return res.json({ today, days: days.map((d) => ({ date: d, ...by[d] })), total, visa, todayList: todayList.sort((a, b) => b.at - a.at), funnel,
       stuck: stuck.sort((a, b) => b.at - a.at).slice(0, 30), countingSince: "2026-12-23" });
   });
