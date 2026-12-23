@@ -491,6 +491,14 @@ exports.deleteAccount = onRequest(
     for (let i = 0; i < refs.length; i += 400) {
       const batch = db.batch(); refs.slice(i, i + 400).forEach((r) => batch.delete(r)); await batch.commit();
     }
+    // 어드민 현황용: 날짜별 탈퇴 수만 숫자로 남겨요 (누가 탈퇴했는지는 남기지 않아요)
+    try {
+      const inc = {};
+      mineAll.filter((a) => a.data && a.data.status === "가입완료").forEach((a) => {
+        const k = a.col === "employers" ? "withdrawEmployer" : "withdrawWorker"; inc[k] = admin.firestore.FieldValue.increment(1);
+      });
+      if (Object.keys(inc).length) await db.collection("statsDaily").doc(kstDate()).set(inc, { merge: true });
+    } catch (e) { console.error("withdraw stat", e); }
     try { await admin.auth().deleteUser(user.uid); } catch (e) { console.error("auth delete", e); }
     return res.json({ ok: true, deleted: refs.length });
   }
@@ -567,3 +575,85 @@ exports.kakaoLink = onRequest(
     return res.json({ ok: true });
   }
 );
+
+
+// ───────── 어드민 현황 ─────────
+// 한국 시간 날짜 (YYYY-MM-DD)
+function kstDate(ms) { return new Date((ms == null ? Date.now() : ms) + 9 * 3600e3).toISOString().slice(0, 10); }
+const VISIT_PAGES = ["index", "signup", "login", "app", "post-job", "portfolio"];
+
+// 방문 수 익명 집계: 페이지 이름과 '오늘 첫 방문' 여부만 숫자로 더해요 (IP·쿠키·기기 정보 저장 안 함)
+exports.track = onRequest(
+  { region: "asia-northeast3", maxInstances: 5, timeoutSeconds: 10 },
+  async (req, res) => {
+    if (cors(req, res, "POST", "Content-Type")) return;
+    if (req.method !== "POST") return res.status(405).end();
+    let b = req.body || {};
+    if (typeof b === "string") { try { b = JSON.parse(b); } catch (e) { b = {}; } }
+    const page = VISIT_PAGES.includes(b.p) ? b.p : null;
+    if (!page) return res.status(204).end();
+    const inc = { [`visits.${page}`]: admin.firestore.FieldValue.increment(1), views: admin.firestore.FieldValue.increment(1) };
+    if (b.u === 1) inc.uniques = admin.firestore.FieldValue.increment(1);
+    try { await admin.firestore().collection("statsDaily").doc(kstDate()).set({}, { merge: true }); await admin.firestore().collection("statsDaily").doc(kstDate()).update(inc); }
+    catch (e) { console.error("track", e); }
+    return res.status(204).end();
+  });
+
+// 가입 중 문서가 어디까지 왔는지 (가입 단계 번호)
+function reachedStep(col, v) {
+  if (v.status === "가입완료") return 6;
+  if (col === "workers") return v.careerMethod ? 5 : (v.availableDays && v.availableDays.length) ? 4 : (v.regions && v.regions.length) ? 3 : v.birthDate ? 2 : v.phone ? 1 : 0;
+  return v.storePhotos ? 5 : v.address ? 4 : v.storeName ? 3 : v.bizNumber ? 2 : v.phone ? 1 : 0;
+}
+const tsMs = (t) => (t && t.toMillis ? t.toMillis() : (typeof t === "string" && t ? Date.parse(t) : 0)) || 0;
+
+exports.adminStats = onRequest(
+  { region: "asia-northeast3", maxInstances: 2, timeoutSeconds: 30 },
+  async (req, res) => {
+    if (cors(req, res, "GET", "Authorization")) return;
+    const user = await authUser(req);
+    if (!user) return res.status(401).json({ error: "로그인이 필요해요" });
+    const admins = String(process.env.ADMIN_PHONES || "").split(/[,\s]+/).map((x) => x.replace(/[^0-9+]/g, "")).filter(Boolean)
+      .map((x) => (x.startsWith("+") ? x : "+82" + x.replace(/^0/, "")));
+    if (!user.phone_number || !admins.includes(user.phone_number)) return res.status(403).json({ error: "관리자만 볼 수 있어요" });
+    const db = admin.firestore(), DAYS = 14, today = kstDate();
+    const days = [...Array(DAYS)].map((_, i) => kstDate(Date.now() - (DAYS - 1 - i) * 86400e3));
+    const row = () => ({ startW: 0, startE: 0, doneW: 0, doneE: 0, doneFx: 0, withdraw: 0, views: 0, uniques: 0, jobs: 0, apps: 0 });
+    const by = Object.fromEntries(days.map((d) => [d, row()]));
+    const fields = ["status", "createdAt", "registeredAt", "phone", "birthDate", "regions", "availableDays", "careerMethod", "foreign",
+      "bizNumber", "storeName", "address", "storePhotos", "name", "sido", "sigungu"];
+    const [ws, es, jobs, apps, stats] = await Promise.all([
+      db.collection("workers").select(...fields).get(), db.collection("employers").select(...fields).get(),
+      db.collection("jobs").select("createdAt", "status", "foreignOk").get(), db.collection("applications").select("createdAt", "status").get(),
+      db.getAll(...days.map((d) => db.collection("statsDaily").doc(d)))]);
+    const total = { workers: 0, employers: 0, foreignWorkers: 0, inProgress: 0, ghost: 0, openJobs: 0, jobs: jobs.size, foreignJobs: 0, apps: 0 };
+    const visa = { free: 0, student: 0, trainee: 0, other: 0 }, todayList = [];
+    const funnel = { workers: [0, 0, 0, 0, 0, 0, 0], employers: [0, 0, 0, 0, 0, 0, 0] };
+    const weekAgo = Date.now() - 7 * 86400e3, stuck = [];
+    for (const [col, snap] of [["workers", ws], ["employers", es]]) {
+      snap.docs.forEach((d) => {
+        const v = d.data(), done = v.status === "가입완료", c = tsMs(v.createdAt), r = tsMs(v.registeredAt) || c, step = reachedStep(col, v);
+        if (done) {
+          total[col]++;
+          if (col === "workers" && v.foreign && v.foreign.on) { total.foreignWorkers++; visa[visa[v.foreign.status] !== undefined ? v.foreign.status : "other"]++; }
+          if (kstDate(r) === today) todayList.push({ id: d.id, type: col === "workers" ? "알바" : "사장님", name: String(col === "employers" && v.storeName ? v.storeName : (v.name || "")).slice(0, 40),
+            region: col === "workers" ? (Array.isArray(v.regions) ? v.regions.slice(0, 3).join(", ") : "") : [v.sido, v.sigungu].filter(Boolean).join(" "),
+            at: r, foreign: col === "workers" && v.foreign && v.foreign.on ? (v.foreign.status || "other") : "", school: false });
+        }
+        else if (step === 0) total.ghost++; else total.inProgress++;
+        const sd = kstDate(c); if (by[sd] && step > 0) by[sd][col === "workers" ? "startW" : "startE"]++;
+        if (done) { const dd = kstDate(r); if (by[dd]) { by[dd][col === "workers" ? "doneW" : "doneE"]++; if (col === "workers" && v.foreign && v.foreign.on) by[dd].doneFx++; } }
+        if (c >= weekAgo && step > 0) for (let i = 1; i <= step; i++) funnel[col][i]++;
+        if (!done && step > 0 && c >= weekAgo) stuck.push({ type: col === "workers" ? "알바" : "사장님", step, at: c });
+      });
+    }
+    jobs.docs.forEach((d) => { const v = d.data(); if (v.status === "open") total.openJobs++; if (v.foreignOk) total.foreignJobs++; const k = kstDate(tsMs(v.createdAt)); if (by[k]) by[k].jobs++; });
+    apps.docs.forEach((d) => { const v = d.data(); if (v.status === "취소") return; total.apps++; const k = kstDate(tsMs(v.createdAt)); if (by[k]) by[k].apps++; });
+    stats.forEach((d) => { if (!d.exists) return; const v = d.data(); const b = by[d.id]; if (!b) return;
+      b.withdraw = (v.withdrawWorker || 0) + (v.withdrawEmployer || 0); b.views = v.views || 0; b.uniques = v.uniques || 0; b.visits = v.visits || {}; });
+    const tw = todayList.filter((x) => x.type === "알바");
+    if (tw.length) (await db.getAll(...tw.map((x) => db.collection("schoolChecks").doc(x.id)))).forEach((d, i) => { tw[i].school = !!schoolView(d); });
+    todayList.forEach((x) => delete x.id);
+    return res.json({ today, days: days.map((d) => ({ date: d, ...by[d] })), total, visa, todayList: todayList.sort((a, b) => b.at - a.at), funnel,
+      stuck: stuck.sort((a, b) => b.at - a.at).slice(0, 30), countingSince: "2026-12-23" });
+  });

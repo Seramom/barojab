@@ -1,6 +1,17 @@
 // OJOb 웹앱: 서비스 워커 등록 + (data-banner 가 붙은 페이지에서) 홈 화면 설치 안내
 (function () {
   if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+  // 방문 수 익명 집계: 페이지 이름과 '오늘 이 브라우저의 첫 방문'인지만 보내요 (이름·번호·IP·쿠키 없음)
+  try {
+    const page = (location.pathname.replace(/^\/|\.html$/g, '') || 'index').split('/')[0];
+    if (['index', 'signup', 'login', 'app', 'post-job', 'portfolio'].includes(page) && /ojob\.co\.kr$/.test(location.hostname)) {
+      const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+      let u = 0; try { if (localStorage.getItem('ojob_vd') !== day) { localStorage.setItem('ojob_vd', day); u = 1; } } catch (e) {}
+      const body = JSON.stringify({ p: page, u });
+      const url = 'https://asia-northeast3-ojob-75ce8.cloudfunctions.net/track';
+      if (!(navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], { type: 'text/plain' })))) fetch(url, { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {});
+    }
+  } catch (e) {}
   const me = document.currentScript;
   if (!me || !me.hasAttribute('data-banner')) return;
   const ua = navigator.userAgent;

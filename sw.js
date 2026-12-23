@@ -1,6 +1,6 @@
 // OJOb 웹앱 서비스 워커: 화면(HTML)은 항상 최신을 먼저 받고, 인터넷이 끊기면 저장본·오프라인 안내를 보여줌.
 // 로그인·인증·서버(Firebase, 본인인증 등 다른 주소) 요청은 건드리지 않음.
-const CACHE = 'ojob-2026-12-23-qa';
+const CACHE = 'ojob-2026-12-23-admin';
 const PRECACHE = ['/offline.html', '/icons/icon-192.png', '/icons/icon-512.png', '/OJOb_logo.png'];
 
 self.addEventListener('install', e => {
