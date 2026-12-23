@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="robots" content="noindex, nofollow"/>
+<title>OJOb 현황 · 관리자</title>
+<link rel="icon" href="OJOb_app_icon_plum.png"/>
+<link rel="stylesheet" href="/fonts/pretendard.css"/>
+<style>
+:root{--bg:#F5F6F8;--line:#E5E8EB;--line2:#D1D6DB;--ink:#191F28;--sub:#4E5968;--faint:#6B7684;--p:#7A3BFF;--p-bg:#F6F2FF;--ok:#0B7A50;--warn:#B42318}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Pretendard Variable',Pretendard,-apple-system,'Apple SD Gothic Neo',sans-serif;background:var(--bg);color:var(--ink);font-feature-settings:'tnum';word-break:keep-all;-webkit-font-smoothing:antialiased}
+nav{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav img{height:22px;display:block}nav .r{display:flex;gap:8px;align-items:center}
+.btn{font:inherit;font-size:.84rem;font-weight:600;border:1px solid var(--line2);background:#fff;color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer}
+.btn:active{transform:scale(.97)}
+main{max-width:1080px;margin:0 auto;padding:20px 16px 60px;display:grid;gap:16px}
+h1{font-size:1.25rem;font-weight:700}
+.sub{font-size:.84rem;color:var(--faint);margin-top:4px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px}
+.card h2{font-size:.95rem;font-weight:700;margin-bottom:12px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.card h2 small{font-size:.76rem;font-weight:500;color:var(--faint)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.kpi{background:#fff;padding:14px 16px}
+.kpi span{display:block;font-size:.78rem;color:var(--faint)}
+.kpi b{display:block;font-size:1.6rem;font-weight:700;margin-top:4px;letter-spacing:-.01em}
+.kpi em{display:block;font-style:normal;font-size:.76rem;color:var(--sub);margin-top:2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:8px 12px;font-size:.9rem}.kv dt{color:var(--sub)}.kv dd{font-weight:600;text-align:right}
+.fun{display:grid;gap:8px}
+.fr{display:grid;grid-template-columns:84px 1fr 92px;gap:10px;align-items:center;font-size:.82rem}
+.fr .bar{height:10px;background:#F2F4F6;border-radius:5px;overflow:hidden}.fr .bar i{display:block;height:100%;background:var(--p);border-radius:5px}
+.fr .n{text-align:right;color:var(--sub);white-space:nowrap}
+.rate{font-size:.86rem;margin:4px 0 12px;color:var(--sub)}.rate b{color:var(--warn);font-size:1.05rem}
+table{width:100%;border-collapse:collapse;font-size:.84rem}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:600;color:var(--faint);font-size:.76rem}th:first-child,td:first-child{text-align:left}
+tr.today td{background:var(--p-bg);font-weight:600}
+.tw{overflow-x:auto}
+.chart{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;align-items:end;height:120px;margin-top:4px}
+.chart .c{display:flex;flex-direction:column;justify-content:flex-end;gap:2px;height:100%;position:relative}
+.chart .v{background:#D9C9FF;border-radius:3px 3px 0 0;min-height:1px}.chart .s{background:var(--p);border-radius:3px 3px 0 0;min-height:0}
+.chart .d{font-size:.66rem;color:var(--faint);text-align:center;margin-top:4px}
+.legend{display:flex;gap:12px;font-size:.76rem;color:var(--sub);margin-top:8px}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.note{font-size:.78rem;color:var(--faint);line-height:1.6}
+.msg{padding:40px 16px;text-align:center;color:var(--sub)}
+.stuck{display:grid;gap:6px;font-size:.84rem;max-height:260px;overflow:auto}
+.stuck div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0}
+@media(max-width:760px){.kpis{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.kpi b{font-size:1.35rem}.chart{gap:2px}}
+</style>
+</head>
+<body>
+<nav><a href="app.html"><img src="OJOb_logo.png" alt="OJOb"/></a><div class="r"><button class="btn" id="reload">새로고침</button><a class="btn" href="app.html" style="text-decoration:none">내 홈</a></div></nav>
+<main id="main"><div class="msg" id="msg">불러오는 중…</div></main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+const md = d => d.slice(5).replace('-', '/');
+const STEPS = { workers: ['', '본인인증', '기본 정보', '지역·직종', '근무 시간대', '경력', '가입 완료'], employers: ['', '본인인증', '사업자 정보', '매장 정보', '매장 주소', '매장 사진', '가입 완료'] };
+
+function funnelHtml(col, f) {
+  const top = f[1] || 0, done = f[6] || 0;
+  const rows = STEPS[col].slice(1).map((label, i) => {
+    const n = f[i + 1] || 0;
+    return `<div class="fr"><span>${label}</span><div class="bar"><i style="width:${pct(n, top)}%"></i></div><span class="n">${n}명 · ${pct(n, top)}%</span></div>`;
+  }).join('');
+  return `<p class="rate">가입 이탈율 <b>${top ? 100 - pct(done, top) : 0}%</b> · 시작 ${top}명 중 ${done}명 완료</p><div class="fun">${rows}</div>`;
+}
+
+function render(d) {
+  const t = d.days[d.days.length - 1], y = d.days[d.days.length - 2] || {};
+  const diff = (a, b) => { const x = (a || 0) - (b || 0); return x === 0 ? '어제와 같음' : (x > 0 ? '어제보다 +' + x : '어제보다 ' + x); };
+  const maxV = Math.max(1, ...d.days.map(x => x.uniques || 0)), maxS = Math.max(1, ...d.days.map(x => x.doneW + x.doneE));
+  const scale = Math.max(maxV, maxS);
+  const sum = k => d.days.slice(-7).reduce((a, x) => a + (typeof k === 'function' ? k(x) : x[k] || 0), 0);
+  $('main').innerHTML = `
+  <div><h1>OJOb 현황</h1><p class="sub">${d.today} (한국 시간) 기준 · 방문·탈퇴 집계는 ${d.countingSince}부터</p></div>
+  <div class="kpis">
+    <div class="kpi"><span>오늘 방문자</span><b>${t.uniques}</b><em>페이지뷰 ${t.views} · ${diff(t.uniques, y.uniques)}</em></div>
+    <div class="kpi"><span>오늘 가입 완료</span><b>${t.doneW + t.doneE}</b><em>알바 ${t.doneW} · 사장님 ${t.doneE}${t.doneFx ? ' · 외국인 ' + t.doneFx : ''}</em></div>
+    <div class="kpi"><span>오늘 가입 시작</span><b>${t.startW + t.startE}</b><em>완료율 ${pct(t.doneW + t.doneE, t.startW + t.startE)}%</em></div>
+    <div class="kpi"><span>오늘 탈퇴</span><b>${t.withdraw}</b><em>최근 7일 ${sum('withdraw')}명</em></div>
+  </div>
+  <div class="two">
+    <section class="card"><h2>전체 회원</h2><dl class="kv">
+      <dt>알바생 (가입 완료)</dt><dd>${d.total.workers}명</dd>
+      <dt>└ 외국인</dt><dd>${d.total.foreignWorkers}명</dd>
+      <dt>사장님 (가입 완료)</dt><dd>${d.total.employers}명</dd>
+      <dt>가입 진행 중 (미완료)</dt><dd>${d.total.inProgress}명</dd>
+      <dt>열린 공고 / 전체 공고</dt><dd>${d.total.openJobs} / ${d.total.jobs}개</dd>
+      <dt>전체 지원</dt><dd>${d.total.apps}건</dd>
+      <dt>최근 7일 공고 · 지원</dt><dd>${sum('jobs')}개 · ${sum('apps')}건</dd>
+    </dl></section>
+    <section class="card"><h2>최근 14일 <small>방문자와 가입 완료</small></h2>
+      <div class="chart">${d.days.map(x => `<div class="c" title="${x.date} 방문자 ${x.uniques} · 가입 ${x.doneW + x.doneE}"><div class="v" style="height:${(x.uniques || 0) / scale * 100}%"></div><div class="s" style="height:${(x.doneW + x.doneE) / scale * 100}%"></div></div>`).join('')}</div>
+      <div class="chart" style="height:auto">${d.days.map(x => `<div class="d">${md(x.date).replace(/^0/, '')}</div>`).join('')}</div>
+      <div class="legend"><span><i style="background:#D9C9FF"></i>방문자</span><span><i style="background:var(--p)"></i>가입 완료</span></div>
+    </section>
+  </div>
+  <div class="two">
+    <section class="card"><h2>알바생 가입 단계 <small>최근 7일 시작한 사람</small></h2>${funnelHtml('workers', d.funnel.workers)}</section>
+    <section class="card"><h2>사장님 가입 단계 <small>최근 7일 시작한 사람</small></h2>${funnelHtml('employers', d.funnel.employers)}</section>
+  </div>
+  <section class="card"><h2>날짜별 <small>최근 14일</small></h2><div class="tw"><table>
+    <thead><tr><th>날짜</th><th>방문자</th><th>페이지뷰</th><th>가입 시작</th><th>완료 알바</th><th>완료 사장님</th><th>외국인</th><th>탈퇴</th><th>공고</th><th>지원</th></tr></thead>
+    <tbody>${d.days.slice().reverse().map(x => `<tr${x.date === d.today ? ' class="today"' : ''}><td>${md(x.date)}</td><td>${x.uniques}</td><td>${x.views}</td><td>${x.startW + x.startE}</td><td>${x.doneW}</td><td>${x.doneE}</td><td>${x.doneFx}</td><td>${x.withdraw}</td><td>${x.jobs}</td><td>${x.apps}</td></tr>`).join('')}</tbody>
+  </table></div></section>
+  <section class="card"><h2>가입하다 멈춘 사람 <small>최근 7일 · 개인정보 없이 단계만</small></h2>
+    <div class="stuck">${d.stuck.length ? d.stuck.map(s => `<div><span>${esc(s.type)} · ${STEPS[s.type === '알바' ? 'workers' : 'employers'][s.step]}까지</span><span style="color:var(--faint)">${new Date(s.at + 9 * 3600e3).toISOString().slice(5, 16).replace('T', ' ').replace('-', '/')}</span></div>`).join('') : '<p class="note">없어요</p>'}</div>
+  </section>
+  <p class="note">방문자는 같은 브라우저를 하루 한 번만 세요. 개인정보 없이 숫자만 모아요. 가입 이탈율은 최근 7일 동안 본인인증까지 마친 사람 중 가입을 끝내지 않은 비율이에요. ${d.total.ghost ? `예전 방식으로 생긴 빈 가입 기록 ${d.total.ghost}건은 계산에서 뺐어요.` : ''}</p>`;
+}
+
+async function load() {
+  $('main').innerHTML = '<div class="msg">불러오는 중…</div>';
+  try {
+    const t = await window.ojobToken();
+    const r = await fetch('https://asia-northeast3-ojob-75ce8.cloudfunctions.net/adminStats', { headers: { Authorization: 'Bearer ' + t } });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || (r.status === 404 ? '서버 배포가 필요해요' : '불러오지 못했어요'));
+    render(j);
+  } catch (e) { $('main').innerHTML = `<div class="msg">${esc(e.message)}</div>`; }
+}
+$('reload').onclick = load;
+</script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  const app = initializeApp({ apiKey: "AIzaSyCvoY7a5higrhCpDussWMHBqIbXvbHBwuQ", authDomain: "ojob-75ce8.firebaseapp.com", projectId: "ojob-75ce8",
+    storageBucket: "ojob-75ce8.firebasestorage.app", messagingSenderId: "862980916981", appId: "1:862980916981:web:6594716e3d7818911727bc" });
+  onAuthStateChanged(getAuth(app), u => {
+    if (!u) { location.replace('login.html?next=admin'); return; }
+    window.ojobToken = () => u.getIdToken(); load();
+  });
+</script>
+</body>
+</html>

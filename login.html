@@ -301,7 +301,7 @@ kakaoReturn();
     let next = new URLSearchParams(location.search).get('next');
     if (!next) { try { next = localStorage.getItem('ojob_kakao_next'); } catch (e) {} }
     try { localStorage.removeItem('ojob_kakao_next'); } catch (e) {}
-    location.replace(next === 'post-job' ? 'post-job.html' : 'app.html');
+    location.replace(next === 'post-job' ? 'post-job.html' : next === 'admin' ? 'admin.html' : 'app.html');
   });
 
 </script>

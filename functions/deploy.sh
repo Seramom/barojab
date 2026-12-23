@@ -39,13 +39,24 @@ if ! gcloud secrets describe KAKAO_SECRET >/dev/null 2>&1; then
 fi
 gcloud secrets add-iam-policy-binding KAKAO_SECRET --member="serviceAccount:$SA" --role=roles/secretmanager.secretAccessor --quiet >/dev/null
 
+echo "▶ 2-2 관리자(현황 페이지) 번호"
+if ! gcloud secrets describe ADMIN_PHONES >/dev/null 2>&1; then
+  echo "  현황 페이지를 볼 관리자 휴대폰 번호를 입력하고 Enter (여러 명이면 쉼표로, 예: 010-1234-5678):"
+  read -r AP; echo
+  [ -n "$AP" ] || { echo "  ✗ 비어 있어요. 다시 실행해 주세요."; exit 1; }
+  printf %s "$AP" | gcloud secrets create ADMIN_PHONES --data-file=- --replication-policy=automatic >/dev/null
+  unset AP
+fi
+gcloud secrets add-iam-policy-binding ADMIN_PHONES --member="serviceAccount:$SA" --role=roles/secretmanager.secretAccessor --quiet >/dev/null
+
 RT=$(gcloud functions runtimes list --region="$REGION" --format="value(name)" 2>/dev/null | grep '^nodejs' | sort -V | tail -1)
 echo "▶ 3/4 함수 배포 중 (런타임 $RT) — 몇 분 걸려요"
 common=(--gen2 --region="$REGION" --runtime="$RT" --source=. --trigger-http --allow-unauthenticated --max-instances=5 --quiet)
-for f in myAccount listJobs updateProfile applyJob phoneStatus deleteAccount kakaoLink; do
+for f in myAccount listJobs updateProfile applyJob phoneStatus deleteAccount kakaoLink track; do
   gcloud functions deploy "$f" --entry-point="$f" "${common[@]}" >/dev/null && echo "  ✓ $f"
 done
 gcloud functions deploy kakaoLogin --entry-point=kakaoLogin --set-secrets=KAKAO_SECRET=KAKAO_SECRET:latest "${common[@]}" >/dev/null && echo "  ✓ kakaoLogin"
+gcloud functions deploy adminStats --entry-point=adminStats --set-secrets=ADMIN_PHONES=ADMIN_PHONES:latest "${common[@]}" >/dev/null && echo "  ✓ adminStats"
 gcloud functions deploy employerJobs --entry-point=employerJobs --set-secrets=GEO_KEY=GEO_KEY:latest "${common[@]}" >/dev/null && echo "  ✓ employerJobs"
 
 echo "▶ 4/4 확인"
