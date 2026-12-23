@@ -378,7 +378,7 @@ exports.updateProfile = onRequest(
     const strList = (a, max, each) => Array.isArray(a) ? a.slice(0, max).map((x) => clip(x, each)).filter(Boolean) : null;
     if (col === "workers" && body.basic) {
       const b = body.basic;
-      const name = clip(b.name, 20), regions = strList(b.regions, 5, 20), jobTypes = strList(b.jobTypes, 10, 20);
+      const name = clip(b.name, 40), regions = strList(b.regions, 5, 20), jobTypes = strList(b.jobTypes, 10, 20);
       const days = strList(b.availableDays, 7, 2), times = strList(b.availableTimes, 6, 10);
       if (!name || !regions || !regions.length || !jobTypes || !jobTypes.length || !days || !days.length || !times || !times.length) {
         return res.status(400).json({ error: "이름·희망 지역·직종·요일·시간대를 모두 채워 주세요" });

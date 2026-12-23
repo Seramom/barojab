@@ -172,6 +172,7 @@ def run(pw, label, device):
     pg.fill('#career-form .oc-in', '스타벅스 상암점')
     pg.locator('#career-form .oc-chip', has_text='카페').click()
     pg.select_option('#career-form [data-k=sy]', '2024'); pg.select_option('#career-form [data-k=sm]', '3')
+    ok('상단 메뉴 화면 안에 들어감', pg.evaluate("(() => { const n = document.querySelector('nav'); return n.scrollWidth <= n.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1; })()"))
     pg.click('#career-save'); pg.wait_for_timeout(300)
     ok('끝 날짜 없으면 안내', '끝난' in pg.inner_text('#career-form .oc-err'))
     pg.locator('#career-form .oc-now input').check()
@@ -242,7 +243,7 @@ def run(pw, label, device):
 
 with sync_playwright() as pw:
     res = []
-    for label, dev in [('PC', None), ('안드로이드', 'Pixel 7'), ('아이폰', 'iPhone 14'), ('카카오톡', 'Galaxy S9+')]:
+    for label, dev in [('카카오톡', 'Galaxy S9+')] if os.environ.get('ONLY_KT') else [('PC', None), ('안드로이드', 'Pixel 7'), ('아이폰', 'iPhone 14'), ('카카오톡', 'Galaxy S9+')]:
         try: res.append(run(pw, label, dev))
-        except Exception as e: print('❌', label, 'EXC', str(e).split('\n')[0]); res.append(False)
+        except Exception as e: print('❌', label, 'EXC', str(e)[:900]); res.append(False)
 srv.terminate(); print('ALL PASS' if all(res) else 'SOME FAIL')

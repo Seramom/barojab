@@ -339,6 +339,7 @@ body{word-break:keep-all;}
 .btn-code:disabled{opacity:.5;cursor:default;}
 .career-opt.soon{opacity:.45;cursor:default;pointer-events:none;}
 .btn-next:disabled{opacity:.4;cursor:not-allowed;}
+.idv-fx{border:1px solid #E5E8EB;border-radius:8px;padding:10px 12px;line-height:1.5;margin-top:10px}.idv-fx b{display:block;color:#191F28;font-weight:600}.idv-fx span{display:block}.idv-fx .idv-fx-more{margin-top:4px;color:#6B7684}
 </style>
 <!-- 포트원 SDK를 미리 불러와서, 버튼을 누르는 즉시 인증창이 열리게(팝업 차단 방지) -->
 <script src="https://cdn.portone.io/v2/browser-sdk.js" async></script>
@@ -417,14 +418,14 @@ body{word-break:keep-all;}
 
         <div class="form-group">
           <label class="form-label">이름<span class="req">*</span></label>
-          <input type="text" class="form-input" id="idv-name" placeholder="실명 입력" autocomplete="name"/>
+          <input type="text" class="form-input" id="idv-name" placeholder="실명 입력" autocomplete="name" maxlength="40"/>
         </div>
         <div class="form-group">
           <label class="form-label">휴대폰 번호<span class="req">*</span></label>
           <input type="tel" class="form-input" id="phone-input" placeholder="010-0000-0000" oninput="formatPhone(this)" autocomplete="tel"/>
         </div>
         <button class="btn-idv" id="btn-idv" onclick="startIdentityVerification()">간편 본인인증 하기</button>
-        <div class="form-hint" id="idv-fx" style="display:none">외국인은 외국인등록증과 본인 명의 한국 휴대폰이 있으면 PASS로 인증할 수 있어요.</div>
+        <div class="form-hint idv-fx" id="idv-fx" style="display:none"><b>국내 본인 명의 휴대폰(알뜰폰 포함)이 필요합니다</b><span class="notranslate" lang="en">Korean mobile number in your name required</span><span class="idv-fx-more">외국인은 외국인등록증과 본인 명의 한국 휴대폰이 있으면 PASS로 인증할 수 있어요.</span></div>
         <div class="form-hint" id="idv-status"></div>
       </div>
       <div class="btn-wrap">
@@ -450,7 +451,7 @@ body{word-break:keep-all;}
 
         <div class="form-group">
           <label class="form-label">이름 또는 표시명<span class="req">*</span></label>
-          <input type="text" class="form-input" placeholder="실명 입력" maxlength="20"/>
+          <input type="text" class="form-input" id="w-name-in" placeholder="실명 입력" maxlength="40" autocomplete="name"/>
         </div>
         <div class="form-group">
           <label class="form-label">생년월일<span class="req">*</span></label>
@@ -832,7 +833,8 @@ async function nextStep() {
       window._careers = v;
     }
     window._skipCareer = false;
-    if (window.updateFirebase && userType) {
+    // 유형 선택(0단계)만으로는 저장하지 않아요. 문서는 1단계(본인인증)를 마치고 '다음'을 누를 때 처음 만들어요.
+    if (window.updateFirebase && userType && currentStep > 0) {
       const stepData = collectStepData(currentStep);
       if (Object.keys(stepData).length > 0) {
         const ok = await window.updateFirebase(stepData);
@@ -903,7 +905,7 @@ async function alreadyJoined() {
   } catch (e) { return false; }
   const st = document.getElementById('idv-status');
   st.style.color = 'var(--a)';
-  st.innerHTML = `이 번호는 이미 ${userType === 'employer' ? '사장님' : '알바'}으로 가입돼 있어요. <a href="login.html" style="color:var(--p);font-weight:700;text-decoration:underline">로그인하기</a>`;
+  st.innerHTML = `이 번호는 이미 ${userType === 'employer' ? '사장님으로' : '알바로'} 가입돼 있어요. <a href="login.html" style="color:var(--p);font-weight:700;text-decoration:underline">로그인하기</a>`;
   return true;
 }
 
@@ -931,7 +933,7 @@ function collectStepData(step) {
     data.name = document.getElementById('idv-name')?.value.trim() || '';
     data.identity = identity;
   } else if (step === 2 && isWorker) {
-    data.name = document.querySelector('#step-2-worker input[placeholder="실명 입력"]')?.value.trim() || '';
+    data.name = document.getElementById('w-name-in')?.value.trim() || '';
     data.birthDate = birthValue()?.str || '';
     if (window._photo) data.photo = window._photo;
     if (window.OJobForeign) data.foreign = OJobForeign.clean(OJobForeign.read(document.getElementById('fx-signup')));
@@ -1041,12 +1043,13 @@ async function startIdentityVerification() {
   try {
     if (PORTONE.storeId && PORTONE.channelKey) {
       await loadPortOne();
-      keep.set('ojob_idv', { type: userType, name, phone: document.getElementById('phone-input').value, idvId });
+      const fx = new URLSearchParams(location.search).get('fx') === '1' || !!document.querySelector('#fx-signup .fx-toggle:checked');
+      keep.set('ojob_idv', { type: userType, name, phone: document.getElementById('phone-input').value, idvId, fx });
       const res = await PortOne.requestIdentityVerification({
         storeId: PORTONE.storeId,
         identityVerificationId: idvId,
         channelKey: PORTONE.channelKey,
-        redirectUrl: location.origin + location.pathname
+        redirectUrl: location.origin + location.pathname + (fx ? '?fx=1' : '')
       });
       if (!res || res.code !== undefined) throw new Error(res?.message || '인증이 취소됐어요.');
       identity = { mode: PORTONE.mode, provider: 'inicis-unified', identityVerificationId: idvId, verified: false, serverChecked: false };
@@ -1068,7 +1071,7 @@ function markIdentityDone(name) {
     status.style.color = 'var(--muted)';
     status.textContent = '';
     document.getElementById('btn-phone').disabled = false;
-    const nm = document.querySelector('#step-2-worker input[placeholder="실명 입력"]');
+    const nm = document.getElementById('w-name-in');
     if (nm && !nm.value) nm.value = name;
 }
 
@@ -1079,7 +1082,10 @@ function markIdentityDone(name) {
   if (!back) return;
   let saved = null;
   saved = keep.get('ojob_idv');
-  history.replaceState(null, '', location.pathname + (saved?.type ? '?type=' + saved.type : ''));
+  const keepQ = new URLSearchParams();
+  if (saved?.type) keepQ.set('type', saved.type);
+  if (q.get('fx') === '1' || saved?.fx) keepQ.set('fx', '1');
+  history.replaceState(null, '', location.pathname + (keepQ.toString() ? '?' + keepQ : ''));
   if (!saved || saved.idvId !== back) return;
   window.addEventListener('load', () => setTimeout(() => {
     if (saved.type) selectType(saved.type);
@@ -1282,7 +1288,7 @@ function toggleAll(el) {
 // ── 데이터 수집 함수 ──
 function collectWorkerData() {
   // 이름
-  const nameInput = document.querySelector('#step-2-worker input[placeholder="실명 입력"]');
+  const nameInput = document.getElementById('w-name-in');
   // 지역
   const regionTags = [...document.querySelectorAll('#region-tags .tag-chip')].map(t => t.dataset.v || t.textContent.replace('×','').trim());
   // 희망직종
@@ -1387,8 +1393,8 @@ showStep(0);
   const type = params.get('type');
   if (type === 'worker' || type === 'employer') {
     selectType(type);
-    // 바로 다음 단계로 (선택 건너뛰기)
-    setTimeout(() => { nextStep(); }, 300);
+    // 유형 선택 단계만 건너뛰어요 (이때는 아무것도 저장하지 않아요)
+    setTimeout(() => { if (currentStep === 0) { currentStep = 1; showStep(1); } }, 300);
   }
 })();
 

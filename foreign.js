@@ -16,7 +16,7 @@
     grad:    { ko: '석사·박사 (D-2)', en: "Master's / PhD (D-2)", need: 4, low: 15, high: 30, plus: 35, weekend: 'free' },
   };
   const STATUS = {
-    free:    { ko: '제한 없음 (F-2·F-4·F-5·F-6 등)', en: 'No restrictions (F-2/4/5/6)', short: '취업 제한 없음', shortEn: 'No restrictions' },
+    free:    { ko: '제한 없음 (F-2·F-4·F-5·F-6 등)', en: 'No restrictions (F-2/4/5/6)', short: '취업 제한 없음 (자가신고)', shortEn: 'No restrictions (self-reported)' },
     student: { ko: '유학생 (D-2)', en: 'International student (D-2)', short: '유학생 D-2', shortEn: 'Student D-2' },
     trainee: { ko: '어학연수생 (D-4)', en: 'Language trainee (D-4)', short: '어학연수생 D-4', shortEn: 'Trainee D-4' },
     other:   { ko: '그 외 체류자격', en: 'Other visa type', short: '그 외 체류자격', shortEn: 'Other visa' },
@@ -146,6 +146,7 @@
           <label class="fx-f"><span class="fx-l">${bi('지금 허가받고 일하는 곳', 'Places you work now with a permit')}</span>
             <select class="fx-places">${opt('0', v.places || 0, lb('없음', 'None'))}${opt('1', v.places, lb('1곳', '1 place'))}${opt('2', v.places, lb('2곳', '2 places'))}</select></label>
           <div class="fx-cap"></div>
+          <p class="fx-h">${bi('학교 이메일(.ac.kr) 인증은 내 프로필에서 할 수 있어요(선택). 인증하면 학교 인증 배지가 붙어요.', 'You can verify your school email (.ac.kr) in My profile (optional) to get a School verified badge.')}</p>
         </div>
         <label class="fx-f"><span class="fx-l">${bi('한국어 실력', 'Korean level')}</span>
           <select class="fx-korean">${opt('', v.korean, lb('골라 주세요', 'Select'))}${Object.entries(KOREAN).map(([k, [ko, en]]) => opt(k, v.korean, lb(ko, en))).join('')}</select></label>

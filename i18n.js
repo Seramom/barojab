@@ -12,6 +12,8 @@
       const q = new URLSearchParams(location.search).get('lang');
       if (q && CODES.includes(q)) { localStorage.setItem('ojob_lang', q); return q; }
       const s = localStorage.getItem('ojob_lang'); if (s && CODES.includes(s)) return s;
+      // 외국인 가입 링크(fx=1)는 언어를 고른 적이 없으면 영어로 시작
+      if (new URLSearchParams(location.search).get('fx') === '1') return 'en';
     } catch (e) {}
     const nav = (navigator.languages || [navigator.language || 'ko']).map(x => String(x).toLowerCase());
     return nav.some(x => x.startsWith('ko')) ? 'ko' : 'en';
@@ -478,6 +480,11 @@ Safari로 열기|Open in Safari
 메일함에서 인증 링크를 먼저 눌러 주세요|Please click the link in your email first
 학교 이메일(.ac.kr)만 인증할 수 있어요|Only school emails (.ac.kr) can be verified
 가입한 기록이 없어요|No account found
+국내 본인 명의 휴대폰(알뜰폰 포함)이 필요합니다|Korean mobile number in your name required (budget carriers OK)
+학교 이메일(.ac.kr) 인증은 내 프로필에서 할 수 있어요(선택). 인증하면 학교 인증 배지가 붙어요.|You can verify your school email (.ac.kr) in My profile (optional) to get a School verified badge.
+이 번호는 이미 알바로 가입돼 있어요.|This number is already registered as a worker.
+이 번호는 이미 사장님으로 가입돼 있어요.|This number is already registered as an employer.
+로그인하기|Log in
 `;
   const COL = CODES.indexOf(lang);
   const D = new Map(), T = [];
@@ -528,18 +535,23 @@ Safari로 열기|Open in Safari
   // 언어 고르기 (상단 메뉴)
   function addPicker() {
     const nav = document.querySelector('nav'); if (!nav || document.getElementById('lang-sel')) return;
-    const other = lang === 'ko' ? 'en' : 'ko';
-    const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'lang-sel'; btn.className = 'lang-sel notranslate';
-    btn.lang = other; btn.textContent = other === 'en' ? 'English' : '한국어'; btn.setAttribute('aria-label', other === 'en' ? 'View in English' : '한국어로 보기');
-    btn.onclick = () => { try { localStorage.setItem('ojob_lang', other); } catch (e) {} const u = new URL(location.href); u.searchParams.delete('lang'); location.replace(u.toString()); };
+    // [한국어 | EN] 전환
+    const box = document.createElement('div'); box.id = 'lang-sel'; box.className = 'lang-sel notranslate'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Language / 언어');
+    box.innerHTML = [['ko', '한국어'], ['en', 'EN']].map(([c, n]) => `<button type="button" lang="${c}" data-l="${c}" aria-pressed="${c === lang}"${c === lang ? ' class="on"' : ''}>${n}</button>`).join('');
+    box.onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.l === lang) return; try { localStorage.setItem('ojob_lang', b.dataset.l); } catch (x) {} const u = new URL(location.href); u.searchParams.delete('lang'); location.replace(u.toString()); };
     const host = nav.querySelector('.r, .nav-right, .nav-actions, .nav-r') || nav.lastElementChild || nav;
-    host.insertBefore(btn, host.firstChild);
+    host.insertBefore(box, host.firstChild);
   }
-  const css = `.lang-sel{font:inherit;font-size:.82rem;font-weight:500;color:#4E5968;background:#fff;border:1px solid #D1D6DB;border-radius:8px;padding:6px 10px;margin-right:8px;cursor:pointer;white-space:nowrap}
+  const css = `.lang-sel{display:inline-flex;border:1px solid #D1D6DB;border-radius:8px;overflow:hidden;margin-right:8px;flex:none;vertical-align:middle;background:#fff}
+  .lang-sel button{font:inherit;font-size:.8rem;font-weight:500;color:#4E5968;background:#fff;border:0;padding:6px 9px;cursor:pointer;white-space:nowrap;line-height:1.2}
+  .lang-sel button+button{border-left:1px solid #D1D6DB}
+  .lang-sel button.on{background:#191F28;color:#fff;font-weight:600}
   html.i18n .fx-en{display:none!important}
+  html.i18n .idv-fx span[lang=en]{display:none}
+  @media(max-width:360px){nav{padding-left:10px!important;padding-right:10px!important}nav img{max-height:20px;width:auto}nav a:not(.nav-logo),nav button{font-size:.76rem!important;padding-left:6px!important;padding-right:6px!important}nav>div,nav .r{gap:4px!important}.lang-sel button{padding:4px 5px!important;font-size:.68rem!important}}
   html.i18n nav a,html.i18n nav button{white-space:nowrap}
   html.i18n body,html.i18n body *{word-break:normal!important;overflow-wrap:break-word}
-  @media(max-width:520px){.lang-sel{font-size:.76rem;padding:5px 8px;margin-right:4px}html.i18n nav a,html.i18n nav button{font-size:.8rem!important;padding-left:8px!important;padding-right:8px!important}}`;
+  @media(max-width:520px){.lang-sel{margin-right:4px}.lang-sel button{font-size:.74rem;padding:5px 7px}html.i18n nav a,html.i18n nav button{font-size:.8rem!important;padding-left:8px!important;padding-right:8px!important}}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   window.OJobI18n = { lang, t: t1, LANGS };
