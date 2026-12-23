@@ -141,6 +141,7 @@ body{word-break:keep-all;}
 .sched-row{display:grid;grid-template-columns:112px 1fr 40px;gap:8px;align-items:center}
 .btn-add{margin-top:8px;width:100%;height:44px;border:1px dashed #C9CED6;border-radius:8px;background:#fff;color:#4E5968;font-weight:600;font-size:.9rem;cursor:pointer}
 .sched-x{height:44px;border:1px solid #E5E8EB;border-radius:8px;background:#fff;font-size:1.1rem;color:#6B7684;cursor:pointer}
+.pm-emp{margin-top:10px;padding:9px 11px;border-radius:8px;background:#FFF6E5;color:#8A4B00;font-size:.82rem;line-height:1.5}.pm-emp[hidden]{display:none}
 </style>
 <style id="ojob-base">::selection{background:#E2D4FF;color:#1E1B2E}:focus-visible{outline:2px solid #7A3BFF;outline-offset:2px;border-radius:6px}a,button,[onclick],label,summary{-webkit-tap-highlight-color:transparent}input,textarea{caret-color:#7A3BFF}@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}</style>
 <link rel="stylesheet" href="/motion.css"/>
@@ -310,6 +311,7 @@ body{word-break:keep-all;}
     <div class="section-card" id="fx-job">
       <div class="section-title"><span class="st-icon"></span>외국인 지원</div>
       <label class="fx-on" style="display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="foreign-ok" style="margin-top:3px;width:18px;height:18px;accent-color:#7A3BFF"/><span><b style="font-weight:600">외국인도 지원할 수 있어요</b><span style="display:block;font-size:.82rem;color:var(--muted);margin-top:2px">공고에 "외국인 가능 · Foreigners welcome"으로 보여요.</span></span></label>
+      <div id="fx-permit-note" class="pm-emp" hidden>유학생(D-2·D-4) 채용 시 근무 전 시간제취업 확인서 고용주 서명·사업자정보 기입 협조가 필요합니다</div>
       <div class="form-group" style="margin-top:14px">
         <label class="form-label">이 언어를 하면 우대해요 (선택)</label>
         <div class="tag-wrap" id="lang-wrap">
@@ -594,6 +596,8 @@ function fxJobNote() {
     : '유학생은 근무 전에 출입국 시간제취업 허가가 필요해요. 지원자가 오면 필요한 서류를 지원자 카드에서 안내해 드려요.';
 }
 document.getElementById('fx-job').addEventListener('click', fxJobNote);
+// '외국인 가능'을 체크했을 때만 유학생 서류 협조 안내를 보여요
+(function () { const c = document.getElementById('foreign-ok'), n = document.getElementById('fx-permit-note'); if (!c || !n) return; const f = () => { n.hidden = !c.checked; }; c.addEventListener('change', f); f(); })();
 const _goStep = goStep;
 goStep = function (n) { _goStep(n); if (n === 2) fxJobNote(); if (n === 4) renderConfirm(); };
 async function submitJob() {

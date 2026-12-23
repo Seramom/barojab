@@ -180,6 +180,7 @@ nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-con
         </div>
         <dl class="kv" id="w-kv"></dl>
         <div id="w-school"></div>
+        <div id="w-docs"></div>
         <button class="btn ghost" id="w-basic-btn" onclick="editBasic()" style="margin-top:12px">기본 정보 고치기</button>
         <div id="w-basic" style="display:none;margin-top:14px"></div></div>
       <div class="card"><div class="row"><div><h3>내 경력</h3><p class="sub">사장님이 내 지원을 볼 때 함께 보는 경력이에요.</p></div><button class="btn ghost" id="career-edit-btn" onclick="editCareers()">경력 쓰기</button></div>
@@ -283,7 +284,7 @@ function jobDetail(j) {
   return `<dl class="jd">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${sched}`;
 }
 function toggleJob(el, ev) {
-  if (ev.target.closest('.acts') || ev.target.closest('.mapbox') || ev.target.closest('.store') || ev.target.closest('.ap-msg')) return;
+  if (ev.target.closest('.acts') || ev.target.closest('.mapbox') || ev.target.closest('.store') || ev.target.closest('.ap-msg') || ev.target.closest('.pm-line')) return;
   el.classList.toggle('open');
   const f = el.querySelector('iframe[data-src]'); if (f && el.classList.contains('open')) { f.src = f.dataset.src; f.removeAttribute('data-src'); }
 }
@@ -318,7 +319,7 @@ function jobCard(j, preview) {
 }
 function jobCardBody(j, preview, fxHtml, actsOverride) {
   const msg = preview || applied.has(j.id) ? '' : `<label class="ap-msg"><span>사장님께 한마디 <small>선택</small></span><textarea maxlength="200" rows="2" placeholder="예: 근처에 살아서 바로 출근할 수 있어요. 비슷한 매장 안내 경험이 있어요."></textarea></label>`;
-  const acts = actsOverride != null ? actsOverride : preview ? '' : `${msg}<div class="acts">${applied.has(j.id) ? `<button class="sms" disabled>✓ 지원 완료</button>` : `<button class="call" onclick="applyTo('${esc(j.id)}', this)">지원하기</button>`}${j.contact ? `<a class="sms" href="tel:${esc(j.contact.replace(/[^0-9]/g,''))}">전화</a><a class="sms" href="sms:${esc(j.contact.replace(/[^0-9]/g,''))}">문자</a>` : ''}</div>`;
+  const acts = actsOverride != null ? actsOverride : preview ? '' : `${msg}${window.OJobForeign && !applied.has(j.id) ? OJobForeign.permitLine((window._me || {}).foreign) : ''}<div class="acts">${applied.has(j.id) ? `<button class="sms" disabled>✓ 지원 완료</button>` : `<button class="call" onclick="applyTo('${esc(j.id)}', this)">지원하기</button>`}${j.contact ? `<a class="sms" href="tel:${esc(j.contact.replace(/[^0-9]/g,''))}">전화</a><a class="sms" href="sms:${esc(j.contact.replace(/[^0-9]/g,''))}">문자</a>` : ''}</div>`;
   const addr = [j.address, j.store && j.store.addressDetail && !String(j.address || '').includes(j.store.addressDetail) ? j.store.addressDetail : ''].filter(Boolean).join(' ');
   return `<div class="job${preview ? ' open' : ''}" onclick="toggleJob(this,event)"><div class="ic">${JOB_ICON[Object.keys(JOB_ICON).find(k => (j.jobType||'').includes(k))] || ''}</div>
       <div><div class="t">${esc(j.title)}${j.foreignOk ? ' <span class="fx-mini">외국인 가능</span>' : ''}</div><div class="m">${esc(j.storeName)}${j.d != null ? ' · ' + j.d.toFixed(1) + 'km' : ''}${j.date ? ' · ' + esc(j.date) : ''}${j.start ? ' ' + esc(j.start) + '~' + esc(j.end) : ''}</div></div>
@@ -626,6 +627,7 @@ function drawProfile() {
 function drawFx() {
   const a = window._me || {}, F = window.OJobForeign; if (!F) return;
   $('w-badges').innerHTML = F.badges(a.foreign, a.school);
+  if ($('w-docs')) $('w-docs').innerHTML = F.docsBox(a.foreign);
   const box = $('w-school'); box.innerHTML = F.schoolBox(a.foreign, a.school);
   const send = box.querySelector('.fx-send'); if (!send) return;
   const msg = box.querySelector('.fx-msg'), chk = box.querySelector('.fx-check');
