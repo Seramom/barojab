@@ -771,6 +771,7 @@ body{word-break:keep-all;}
         <div class="complete-title" id="complete-title">가입 완료!</div>
         <div class="complete-desc" id="complete-desc">OJOb 회원이 되셨어요.<br/>지금 바로 시작해볼까요?</div>
         <div class="complete-card" id="complete-card"></div>
+        <div id="complete-permit"></div>
         <a href="app.html" class="btn-primary-full" id="complete-btn">시작하기</a>
       </div>
     </div>
@@ -1374,6 +1375,9 @@ async function setupComplete() {
   cb.href = 'login.html?joined=1&next=app' + (ph ? '&phone=' + ph : '');
   const cd = document.getElementById('complete-desc'); if (cd) cd.textContent += '\n다음 화면에서 인증번호만 받으면 바로 시작해요.';
 
+  // 유학생(D-2·D-4)만: 시간제취업 확인서 3단계 안내
+  const pm = document.getElementById('complete-permit');
+  if (pm) pm.innerHTML = isWorker && window.OJobForeign ? OJobForeign.permitSteps(userData.foreign) : '';
   const card = document.getElementById('complete-card');
   card.innerHTML = isWorker ? `
     <div class="cc-row"><span class="cc-k">역할</span><span class="cc-v">구직자 (알바생)</span></div>

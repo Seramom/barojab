@@ -241,10 +241,72 @@
   .fx-check[hidden]{display:none}
   .fx-msg{font-size:.82rem;color:#4E5968;min-height:1em}.fx-msg.err{color:#B42318}
   .fx-guide{margin-top:6px}.fx-guide summary{cursor:pointer;color:#5A22D6;font-weight:600}
+  .fx-dl{display:none}html.fx-forms-ok .fx-dl{display:inline-flex}html.fx-forms-ok .fx-dl-wait{display:none}html.fx-forms-ok .fx-dlh{display:none}html.fx-hwpx-ok .fx-dlh{display:inline-flex}
+  .pm-en{display:block;font-size:.86em;opacity:.75;font-weight:400}
+  .pm-card{margin:14px 0 0;text-align:left;border:1px solid #D9C9FF;background:#FBF9FF;border-radius:12px;padding:14px;display:grid;gap:10px;font-size:.86rem;color:#333D4B;line-height:1.45}
+  .pm-t{font-weight:700;color:#5A22D6;font-size:.92rem}.pm-t .pm-en{color:#5A22D6}
+  .pm-steps{list-style:none;margin:0;padding:0;display:grid;gap:8px}.pm-steps li{display:flex;gap:8px;align-items:flex-start}
+  .pm-n{color:#7A3BFF;font-size:1.05rem;line-height:1.2;flex:none}.pm-steps small{display:block;color:#4E5968;margin-top:2px}
+  .pm-dl{display:flex;flex-wrap:wrap;gap:6px}.pm-dl .fx-dl{align-items:center;flex-direction:column;border-radius:8px;padding:8px 12px;background:#7A3BFF;color:#fff;font-weight:600;text-decoration:none}
+  .pm-dl .fx-dl .pm-en{opacity:.85}.pm-dl .fx-dl+.fx-dl{background:#fff;color:#5A22D6;border:1px solid #D9C9FF}
+  .pm-dl .fx-dl-wait{font-size:.8rem;color:#6B7684}
+  .pm-link{color:#5A22D6;font-weight:600;font-size:.82rem;text-decoration:none}
+  .pm-safe,.pm-warn{font-size:.78rem;color:#6B7684}.pm-warn{color:#8A4B00;background:#FFF6E5;border-radius:6px;padding:6px 8px}
+  .pm-row{display:grid;gap:6px}
+  .pm-line{margin:8px 0;padding:8px 10px;border-radius:8px;background:#FFF6E5;color:#8A4B00;font-size:.82rem;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+  .pm-line b{flex:1 1 200px}.pm-line a{color:#5A22D6;font-weight:600;text-decoration:none;align-items:center;gap:4px}.pm-line a .pm-en{display:inline;margin-left:4px}
   .fx-guide ol{margin:8px 0 6px 18px;padding:0}.fx-guide li{margin-bottom:4px}.fx-guide a{color:#5A22D6;font-weight:600}.fx-guide small{color:#6B7684;margin-left:6px}`;
   if (typeof document !== 'undefined' && !document.getElementById('fx-css')) {
     const s = document.createElement('style'); s.id = 'fx-css'; s.textContent = css; document.head.appendChild(s);
   }
-  window.OJobForeign = { badges, noticeHtml, schoolBox, NOTICE, form, read, wire, error, clean, summary, checkJob, notesHtml, employerNote, jobTag, capText, weekdayCap, bi, isStudent,
+
+  // ── 유학생(D-2·D-4) 시간제취업 확인서 안내: 한국인·F비자·그 외에는 그리지 않아요 ──
+  const FORM_DOCX = '/assets/forms/part_time_work_confirmation_kr_en.docx';
+  const FORM_HWPX = '/assets/forms/part_time_work_confirmation_kr_en.hwpx';
+  const SEOUL_GUIDE = 'https://global.seoul.go.kr/hmpg/cinf/stud/swrk/contPageDetail.do?conts_no=FDAD7759ABC74C838192315D5903EB80';
+  // 늘 한·영 같이 보여요 (data-i18n-skip 안에서 쓰여 번역기가 건드리지 않아요)
+  const kr = (ko, en) => `<span class="pm-ko">${ko}</span><span class="pm-en" lang="en">${en}</span>`;
+  const dl = (cls) => `<span class="pm-dl ${cls || ''}">
+      <a class="fx-dl" href="${FORM_DOCX}" download>${kr('확인서 양식 (Word)', 'Form (Word)')}</a>
+      <a class="fx-dl fx-dlh" href="${FORM_HWPX}" download>${kr('한글 원본 (.hwpx)', 'Original (.hwpx)')}</a>
+      <span class="fx-dl-wait">${kr('양식 파일은 곧 올라와요. 그동안 서울글로벌센터 안내를 봐 주세요.', 'The form file is coming soon. Please see the Seoul Global Center guide for now.')}</span>
+    </span>`;
+  const seoul = () => `<a class="pm-link" href="${SEOUL_GUIDE}" target="_blank" rel="noopener">${kr('서울글로벌센터 시간제취업 안내 ↗', 'Seoul Global Center: part-time work guide')}</a>`;
+  // 가입 완료 화면: 3단계 카드
+  function permitSteps(f) {
+    if (!isStudent(f)) return '';
+    const st = [
+      ['고용주 서명', 'Employer signs', '일할 매장 사장님께 확인서 서명과 사업자 정보를 받아요.', 'Get the employer’s signature and business details on the form.'],
+      ['소속 대학 국제처 확인', 'University international office', '학교 유학생 담당자에게 서명을 받아요. 학교마다 양식이 다를 수 있어요.', 'Get the international student coordinator’s signature. Some schools use their own form.'],
+      ['출입국 허가', 'Immigration permit', '하이코리아에서 시간제취업 허가를 온라인으로 신청해요. 허가가 나온 뒤에 일을 시작해요.', 'Apply online on HiKorea. Start working only after the permit is approved.']];
+    return `<div class="pm-card" data-i18n-skip>
+      <div class="pm-t">${kr('일하기 전에 꼭: 시간제취업 허가', 'Before you work: part-time work permit')}</div>
+      <ol class="pm-steps">${st.map((x, i) => `<li><b class="pm-n">${'①②③'[i]}</b><div><b>${kr(x[0], x[1])}</b><small>${kr(x[2], x[3])}</small></div></li>`).join('')}</ol>
+      ${dl()}${seoul()}
+      <small class="pm-safe">${kr('OJOb은 외국인등록번호·여권번호를 받지 않아요. 서류는 학교와 하이코리아에만 내요.', 'OJOb never asks for your ARC or passport number. Submit documents only to your school and HiKorea.')}</small>
+    </div>`;
+  }
+  // 공고 상세·지원 직전: 1줄 알림
+  function permitLine(f) {
+    if (!isStudent(f)) return '';
+    return `<div class="pm-line" data-i18n-skip><b>${kr('근무 시작 전 반드시 허가를 받아야 합니다', 'You must get a work permit before you start')}</b>
+      <a class="fx-dl" href="${FORM_DOCX}" download>${kr('확인서 양식', 'Form')} ↓</a><a class="fx-dl-wait" href="${SEOUL_GUIDE}" target="_blank" rel="noopener">${kr('안내 보기', 'Guide')} ↗</a></div>`;
+  }
+  // 내 프로필: 유학생 서류함
+  function docsBox(f) {
+    if (!isStudent(f)) return '';
+    return `<div class="pm-card pm-docs" data-i18n-skip>
+      <div class="pm-t">${kr('유학생 서류함', 'Student documents')}</div>
+      <div class="pm-row"><span>${kr('시간제취업 확인서', 'Part-time work confirmation form')}</span>${dl()}</div>
+      <small class="pm-warn">${kr('제출 전 소속 대학 국제처 양식 여부 확인', 'Before submitting, check whether your university uses its own form')}</small>
+      ${seoul()}
+    </div>`;
+  }
+  // 양식 파일이 실제로 있을 때만 다운로드 버튼을 보여요
+  if (typeof document !== 'undefined' && typeof fetch === 'function') {
+    fetch(FORM_DOCX, { method: 'HEAD', cache: 'no-store' }).then(r => { if (r.ok) document.documentElement.classList.add('fx-forms-ok'); }).catch(() => {});
+    fetch(FORM_HWPX, { method: 'HEAD', cache: 'no-store' }).then(r => { if (r.ok) document.documentElement.classList.add('fx-hwpx-ok'); }).catch(() => {});
+  }
+  window.OJobForeign = { permitSteps, permitLine, docsBox, FORM_DOCX, badges, noticeHtml, schoolBox, NOTICE, form, read, wire, error, clean, summary, checkJob, notesHtml, employerNote, jobTag, capText, weekdayCap, bi, isStudent,
     BANNED, CAUTION, LANGS, LANG_EN, STATUS, SOURCE, SOURCE_EN };
 })();
