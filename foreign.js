@@ -16,7 +16,7 @@
     grad:    { ko: '석사·박사 (D-2)', en: "Master's / PhD (D-2)", need: 4, low: 15, high: 30, plus: 35, weekend: 'free' },
   };
   const STATUS = {
-    free:    { ko: '제한 없음 (F-2·F-4·F-5·F-6 등)', en: 'No restrictions (F-2/4/5/6)', short: '취업 제한 없음', shortEn: 'No restrictions' },
+    free:    { ko: '제한 없음 (F-2·F-4·F-5·F-6 등)', en: 'No restrictions (F-2/4/5/6)', short: '취업 제한 없음 (자가신고)', shortEn: 'No restrictions (self-reported)' },
     student: { ko: '유학생 (D-2)', en: 'International student (D-2)', short: '유학생 D-2', shortEn: 'Student D-2' },
     trainee: { ko: '어학연수생 (D-4)', en: 'Language trainee (D-4)', short: '어학연수생 D-4', shortEn: 'Trainee D-4' },
     other:   { ko: '그 외 체류자격', en: 'Other visa type', short: '그 외 체류자격', shortEn: 'Other visa' },
@@ -29,8 +29,14 @@
   const CAUTION = { '물류·배송': ['파견·도급 형태라면 일할 수 없어요. 사장님께 직접 고용인지 꼭 물어보세요.', 'Not allowed if it is dispatch or subcontract work. Ask the employer if you are hired directly.'],
     '포장·검수': ['제조업 공장이라면 TOPIK 4급 이상만 일할 수 있어요.', 'In manufacturing, TOPIK level 4 or higher is required.'] };
 
+  // 모든 외국인 화면에 함께 보이는 안내
+  const NOTICE = ['실제 취업 가능 비자·시간제취업 허가서 확인은 근무 전 사장님과 직접 진행합니다.', 'Actual visa status and part-time work permit must be verified directly with the employer before working.'];
+  const CAP_SVG = '<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M10 3 1.5 7.2 10 11.4l8.5-4.2L10 3Z" fill="currentColor"/><path d="M5 9.3v3.6c0 1.2 2.2 2.6 5 2.6s5-1.4 5-2.6V9.3l-5 2.5-5-2.5Z" fill="currentColor" opacity=".75"/><path d="M17.6 7.6v4.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
   const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const bi = (ko, en) => `${ko}<span class="fx-en">${en}</span>`;
+  // 다른 언어를 고른 경우엔 한국어만 그리고, i18n.js가 고른 언어로 바꿔요
+  const L = (window.OJobI18n && window.OJobI18n.lang) || 'ko';
+  const bi = (ko, en) => L === 'ko' ? `${ko}<span class="fx-en">${en}</span>` : ko;
+  const lb = (ko, en) => L === 'ko' ? `${ko} / ${en}` : ko;
   const isStudent = f => !!(f && f.on && (f.status === 'student' || f.status === 'trainee'));
   const ruleOf = f => !isStudent(f) ? null : RULES[f.status === 'trainee' ? 'trainee' : f.course] || null;
   const baseType = t => String(t || '').replace(/^[^가-힣A-Za-z0-9]+/, '').trim();
@@ -77,13 +83,33 @@
     if (c && isWeekday(j.date)) out.notes.push([`이 공고는 평일 ${Math.round(shiftHours(j) * 10) / 10}시간이에요. ${c.ko}`, `This shift is ${Math.round(shiftHours(j) * 10) / 10} hours on a weekday. ${c.en}`]);
     return out;
   }
+  // 배지: 유학생 학교 이메일 인증 / F비자 취업 제한 없음(자가신고, 휴대폰 본인인증으로 가입 완료한 계정)
+  function badges(f, school) {
+    if (!f || !f.on) return '';
+    const out = [];
+    if (isStudent(f) && school && school.domain) out.push(`<span class="fx-badge school" title="${esc(school.domain)}">${CAP_SVG}${L === 'ko' ? '학교 인증' : bi('학교 인증', 'School verified')}</span>`);
+    if (f.status === 'free') out.push(`<span class="fx-badge free">✓ ${L === 'ko' ? '취업 제한 없음 (자가신고)' : bi('취업 제한 없음 (자가신고)', 'No work restrictions (self-reported)')}</span>`);
+    return out.length ? `<span class="fx-badges">${out.join('')}</span>` : '';
+  }
+  const noticeHtml = () => `<div class="fx-note fx-notice">${bi(NOTICE[0], NOTICE[1])}</div>`;
+  // 유학생 학교 이메일 인증 칸 (선택)
+  function schoolBox(f, school) {
+    if (!isStudent(f)) return '';
+    if (school && school.domain) return `<div class="fx-school done">${badges(f, school)} <span class="fx-h">${bi(esc(school.domain) + ' 학교 메일로 인증했어요.', 'Verified with your ' + esc(school.domain) + ' school email.')}</span></div>`;
+    return `<div class="fx-school"><div class="fx-l">${bi('학교 이메일 인증 (선택)', 'School email verification (optional)')}</div>
+      <p class="fx-h">${bi('학교 메일(.ac.kr)로 인증하면 프로필과 지원서에 학교 인증 배지가 붙어요. 메일 주소는 저장하지 않고 학교 이름만 남겨요.', 'Verify with your school email (.ac.kr) to show a School verified badge. We keep only the school domain, not your address.')}</p>
+      <div class="fx-row"><input type="email" class="fx-email" inputmode="email" autocomplete="email" placeholder="name@school.ac.kr"/><button type="button" class="fx-send">${bi('인증 메일 보내기', 'Send link')}</button></div>
+      <button type="button" class="fx-check" hidden>${bi('메일에서 인증했어요', 'I clicked the link')}</button>
+      <div class="fx-msg" role="status"></div></div>`;
+  }
   const notesHtml = (list, cls) => list.map(([ko, en]) => `<div class="fx-note${cls ? ' ' + cls : ''}">${bi(esc(ko), esc(en))}</div>`).join('');
 
   // 사장님 화면: 지원자 카드에 붙는 안내
-  function employerNote(f, j) {
+  function employerNote(f, j, school) {
     if (!f || !f.on) return '';
     const t = baseType(j && j.jobType);
     let h = `<div class="fx-emp"><b>외국인 지원자</b> · ${esc(summary(f))}`;
+    if (isStudent(f) && school && school.domain) h += `<div class="fx-sub">학교 메일 인증: ${esc(school.domain)}</div>`;
     if (isStudent(f)) {
       if (BANNED[t]) h += `<div class="fx-warn">유학생·어학연수생은 '${esc(t)}' 업종에서 일할 수 없어요.</div>`;
       else if (CAUTION[t]) h += `<div class="fx-warn">${esc(CAUTION[t][0])}</div>`;
@@ -95,7 +121,7 @@
         <li>한 학생이 동시에 일할 수 있는 곳은 보통 2곳까지예요.</li></ol>
         <a href="${HIKOREA}" target="_blank" rel="noopener">하이코리아에서 확인하기</a> <small>${SOURCE}</small></details>`;
     } else if (f.status === 'other') h += `<div>체류자격에 따라 취업 가능 여부가 달라요. 외국인등록증의 체류자격을 확인해 주세요.</div>`;
-    return h + '</div>';
+    return h + `<div class="fx-sub">${NOTICE[0]}</div></div>`;
   }
 
   // 입력 폼 (가입·기본 정보 고치기 공통)
@@ -107,24 +133,26 @@
       <label class="fx-on"><input type="checkbox" class="fx-toggle"${v.on ? ' checked' : ''}/> <span>${bi('외국인이에요', 'I am a foreign national')}</span></label>
       <div class="fx-body"${v.on ? '' : ' hidden'}>
         <label class="fx-f"><span class="fx-l">${bi('체류 구분', 'Visa status')}</span>
-          <select class="fx-status">${opt('', v.status, '골라 주세요 / Select')}${Object.entries(STATUS).map(([k, s]) => opt(k, v.status, `${s.ko} / ${s.en}`)).join('')}</select></label>
+          <select class="fx-status">${opt('', v.status, lb('골라 주세요', 'Select'))}${Object.entries(STATUS).map(([k, s]) => opt(k, v.status, lb(s.ko, s.en))).join('')}</select></label>
         <div class="fx-stu"${isStudent(v) ? '' : ' hidden'}>
           <label class="fx-f fx-course-f"${v.status === 'student' ? '' : ' hidden'}><span class="fx-l">${bi('과정·학년', 'Program / year')}</span>
-            <select class="fx-course">${opt('', v.course, '골라 주세요 / Select')}${['assoc', 'ba12', 'ba34', 'grad'].map(k => opt(k, v.course, `${RULES[k].ko} / ${RULES[k].en}`)).join('')}</select></label>
+            <select class="fx-course">${opt('', v.course, lb('골라 주세요', 'Select'))}${['assoc', 'ba12', 'ba34', 'grad'].map(k => opt(k, v.course, lb(RULES[k].ko, RULES[k].en))).join('')}</select></label>
           <label class="fx-f"><span class="fx-l">${bi('TOPIK 급수', 'TOPIK level')}</span>
-            <select class="fx-topik">${opt('0', v.topik || 0, '없음 / None')}${[1, 2, 3, 4, 5, 6].map(n => opt(n, v.topik, `${n}급 / Level ${n}`)).join('')}</select>
+            <select class="fx-topik">${opt('0', v.topik || 0, lb('없음', 'None'))}${[1, 2, 3, 4, 5, 6].map(n => opt(n, v.topik, lb(`${n}급`, `Level ${n}`))).join('')}</select>
             <small class="fx-h">${bi('사회통합프로그램(KIIP) 단계도 같은 숫자로 골라 주세요.', 'If you have KIIP, choose the same level number.')}</small></label>
           <label class="fx-chk"><input type="checkbox" class="fx-bonus"${v.bonus ? ' checked' : ''}/> <span>${bi('인증대학 재학 또는 성적 우수 (주 5시간 추가)', 'Certified university or high GPA (+5 hours/week)')}</span></label>
           <label class="fx-f"><span class="fx-l">${bi('시간제취업 허가', 'Part-time work permit')}</span>
-            <select class="fx-permit">${opt('no', v.permit, '아직 안 받았어요 / Not yet')}${opt('yes', v.permit, '받았어요 / Approved')}</select></label>
+            <select class="fx-permit">${opt('no', v.permit, lb('아직 안 받았어요', 'Not yet'))}${opt('yes', v.permit, lb('받았어요', 'Approved'))}</select></label>
           <label class="fx-f"><span class="fx-l">${bi('지금 허가받고 일하는 곳', 'Places you work now with a permit')}</span>
-            <select class="fx-places">${opt('0', v.places || 0, '없음 / None')}${opt('1', v.places, '1곳 / 1 place')}${opt('2', v.places, '2곳 / 2 places')}</select></label>
+            <select class="fx-places">${opt('0', v.places || 0, lb('없음', 'None'))}${opt('1', v.places, lb('1곳', '1 place'))}${opt('2', v.places, lb('2곳', '2 places'))}</select></label>
           <div class="fx-cap"></div>
+          <p class="fx-h">${bi('학교 이메일(.ac.kr) 인증은 내 프로필에서 할 수 있어요(선택). 인증하면 학교 인증 배지가 붙어요.', 'You can verify your school email (.ac.kr) in My profile (optional) to get a School verified badge.')}</p>
         </div>
         <label class="fx-f"><span class="fx-l">${bi('한국어 실력', 'Korean level')}</span>
-          <select class="fx-korean">${opt('', v.korean, '골라 주세요 / Select')}${Object.entries(KOREAN).map(([k, [ko, en]]) => opt(k, v.korean, `${ko} / ${en}`)).join('')}</select></label>
+          <select class="fx-korean">${opt('', v.korean, lb('골라 주세요', 'Select'))}${Object.entries(KOREAN).map(([k, [ko, en]]) => opt(k, v.korean, lb(ko, en))).join('')}</select></label>
         <div class="fx-f"><span class="fx-l">${bi('할 수 있는 언어 (여러 개)', 'Languages you speak')}</span>
-          <div class="fx-langs">${LANGS.map(([ko, en]) => `<label class="fx-lang"><input type="checkbox" value="${ko}"${langs.includes(ko) ? ' checked' : ''}/><span>${ko}<span class="fx-en">${en}</span></span></label>`).join('')}</div></div>
+          <div class="fx-langs">${LANGS.map(([ko, en]) => `<label class="fx-lang"><input type="checkbox" value="${ko}"${langs.includes(ko) ? ' checked' : ''}/><span>${bi(ko, en)}</span></label>`).join('')}</div></div>
+        ${noticeHtml()}
         <p class="fx-h">${bi('외국인등록번호·여권번호는 받지 않아요. 사장님에게는 체류 구분과 한국어·언어만 보여요.', 'We never ask for your ARC or passport number. Employers only see your visa type and languages.')}</p>
       </div></div>`;
   }
@@ -140,9 +168,10 @@
   }
   function error(f) {
     if (!f || !f.on) return '';
-    if (!f.status) return '체류 구분을 골라 주세요. / Please choose your visa status.';
-    if (f.status === 'student' && !f.course) return '과정·학년을 골라 주세요. / Please choose your program.';
-    if (!f.korean) return '한국어 실력을 골라 주세요. / Please choose your Korean level.';
+    const E = (ko, en) => L === 'ko' ? `${ko} / ${en}` : ((window.OJobI18n && OJobI18n.t(ko)) || ko);
+    if (!f.status) return E('체류 구분을 골라 주세요.', 'Please choose your visa status.');
+    if (f.status === 'student' && !f.course) return E('과정·학년을 골라 주세요.', 'Please choose your program.');
+    if (!f.korean) return E('한국어 실력을 골라 주세요.', 'Please choose your Korean level.');
     return '';
   }
   function wire(root) {
@@ -197,11 +226,25 @@
   .fx-tag .fx-en{color:#5A22D6;opacity:.8;font-size:.72rem}
   .fx-emp{margin-top:8px;border:1px solid #E5E8EB;border-radius:8px;padding:10px 12px;font-size:.84rem;line-height:1.55;color:#191F28}
   .fx-emp .fx-warn{margin:6px 0;padding:8px 10px;border-radius:6px}
+  .fx-badges{display:inline-flex;flex-wrap:wrap;gap:4px;vertical-align:middle}
+  .fx-badge{display:inline-flex;align-items:center;gap:4px;border-radius:4px;padding:2px 7px;font-size:.74rem;font-weight:600;line-height:1.4;white-space:nowrap}
+  .fx-badge.school{background:#F6F2FF;color:#5A22D6;border:1px solid #D9C9FF}
+  .fx-badge.free{background:#E8F6EF;color:#0B7A50;border:1px solid #BFE6D2}
+  .fx-badge .fx-en{display:inline;margin:0 0 0 4px;font-size:.92em;color:inherit;opacity:.8}
+  .fx-notice{background:#F5F6F8;color:#4E5968;font-size:.8rem}
+  .fx-sub{margin-top:6px;font-size:.8rem;color:#4E5968}
+  .fx-school{margin-top:12px;border-top:1px solid #E5E8EB;padding-top:12px;display:grid;gap:8px}
+  .fx-school.done{display:block}
+  .fx-row{display:flex;flex-wrap:wrap;gap:8px}.fx-row input{flex:1 1 180px;width:auto!important;min-width:0;border:1px solid #D1D6DB;border-radius:8px;padding:10px 12px;font-size:16px;font-family:inherit}
+  .fx-send,.fx-check{flex:none;font:inherit;font-size:.86rem;font-weight:600;border-radius:8px;padding:10px 12px;cursor:pointer;border:1px solid #D1D6DB;background:#fff;color:#191F28;white-space:nowrap}
+  .fx-send{background:#7A3BFF;border-color:#7A3BFF;color:#fff}.fx-send .fx-en{color:#fff;opacity:.85}
+  .fx-check[hidden]{display:none}
+  .fx-msg{font-size:.82rem;color:#4E5968;min-height:1em}.fx-msg.err{color:#B42318}
   .fx-guide{margin-top:6px}.fx-guide summary{cursor:pointer;color:#5A22D6;font-weight:600}
   .fx-guide ol{margin:8px 0 6px 18px;padding:0}.fx-guide li{margin-bottom:4px}.fx-guide a{color:#5A22D6;font-weight:600}.fx-guide small{color:#6B7684;margin-left:6px}`;
   if (typeof document !== 'undefined' && !document.getElementById('fx-css')) {
     const s = document.createElement('style'); s.id = 'fx-css'; s.textContent = css; document.head.appendChild(s);
   }
-  window.OJobForeign = { form, read, wire, error, clean, summary, checkJob, notesHtml, employerNote, jobTag, capText, weekdayCap, bi, isStudent,
+  window.OJobForeign = { badges, noticeHtml, schoolBox, NOTICE, form, read, wire, error, clean, summary, checkJob, notesHtml, employerNote, jobTag, capText, weekdayCap, bi, isStudent,
     BANNED, CAUTION, LANGS, LANG_EN, STATUS, SOURCE, SOURCE_EN };
 })();

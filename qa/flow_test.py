@@ -14,7 +14,7 @@ ok('우편번호 스크립트 kakaocdn', all('t1.kakaocdn.net/mapjsapi' in s and
 ok('샘플 포트폴리오 주소 파일', os.path.exists(os.path.join(ROOT, 'p', 'sample', 'index.html')))
 with sync_playwright() as pw:
     b = pw.chromium.launch()
-    c = b.new_context(**pw.devices['iPhone 14'])
+    c = b.new_context(**{**(pw.devices['iPhone 14']), 'locale': 'ko-KR'})
     c.route(lambda u: 'gstatic' in u, lambda r: r.fulfill(body=STUB, content_type='application/javascript'))
     c.route(lambda u: not u.startswith(BASE) and 'gstatic' not in u, lambda r: r.abort())
     pg = c.new_page()
@@ -27,7 +27,7 @@ with sync_playwright() as pw:
     pg.goto(BASE + '/login.html?joined=1&next=app&phone=01049914802'); pg.wait_for_timeout(400)
     ok('가입 후 로그인: 번호 미리 채움·안내', pg.input_value('#phone') == '010-4991-4802' and '가입을 마쳤어요' in pg.inner_text('#card-title'))
     pg.goto(BASE + '/index.html'); pg.wait_for_timeout(400)
-    ok('첫 화면 외국인 안내(한·영)', pg.locator('.fx-line').is_visible() and 'Foreigners' in pg.inner_text('.fx-line'))
+    ok('첫 화면 외국인 안내 한 줄(한·영)', pg.locator('.fx-line').is_visible() and '외국인·유학생도 가입할 수 있어요' in pg.inner_text('.fx-line') and 'Foreigners' in pg.inner_text('.fx-line') and pg.locator('.fx-line a[lang="en"]').count() == 1)
     pg.goto(BASE + '/signup.html?type=worker&fx=1'); pg.wait_for_timeout(500)
     ok('외국인 안내로 들어오면 체크됨', pg.evaluate("document.querySelector('#fx-signup .fx-toggle').checked"))
     pg.goto(BASE + '/p/ojob/'); pg.wait_for_url('**/portfolio.html', timeout=5000)

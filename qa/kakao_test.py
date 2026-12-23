@@ -28,7 +28,7 @@ KAKAO_UA = 'Mozilla/5.0 (Linux; Android 13; SM-S911N) AppleWebKit/537.36 (KHTML,
 def ctx(b, pw, device, scenario, log, kakao=False, kakao_result='code'):
     opts = dict(pw.devices[device]) if device else {'viewport': {'width': 1280, 'height': 800}}
     if kakao: opts['user_agent'] = KAKAO_UA
-    c = b.new_context(**opts)
+    c = b.new_context(**{**(opts), 'locale': 'ko-KR'})
     c.route('**/firebase-app.js', lambda r: r.fulfill(body=FIREBASE_APP, content_type='application/javascript'))
     c.route('**/firebase-auth.js', lambda r: r.fulfill(body=AUTH, content_type='application/javascript'))
     def kauth(route):
@@ -86,12 +86,12 @@ def run(pw, label, device, kakao=False):
     c.close()
     # 3) 카카오 화면에서 취소
     log = []; c = ctx(b, pw, device, 'new', log, kakao, 'deny'); pg = c.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto(BASE + '/login.html'); pg.click('#kakao-btn'); pg.wait_for_function("document.getElementById('msg').textContent.includes('취소')", timeout=8000)
+    pg.goto(BASE + '/login.html'); pg.click('#kakao-btn'); pg.wait_for_function("document.getElementById('msg') && document.getElementById('msg').textContent.includes('취소')", timeout=8000)
     ok('취소하면 안내', '취소' in pg.inner_text('#msg') and not any(l[0] == 'kakaoLogin' for l in log))
     c.close()
     # 4) 위조된 state → 서버 호출 없이 거절
     log = []; c = ctx(b, pw, device, 'new', log, kakao, 'badstate'); pg = c.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.goto(BASE + '/login.html'); pg.click('#kakao-btn'); pg.wait_for_function("document.getElementById('msg').textContent.length > 0", timeout=8000)
+    pg.goto(BASE + '/login.html'); pg.click('#kakao-btn'); pg.wait_for_function("document.getElementById('msg') && document.getElementById('msg').textContent.length > 0", timeout=8000)
     ok('위조 요청 거절', '맞지 않아요' in pg.inner_text('#msg') and not any(l[0] == 'kakaoLogin' for l in log))
     c.close(); b.close()
     allok = all(v for _, v in checks) and not errs

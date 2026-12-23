@@ -10,8 +10,10 @@ time.sleep(1)
 BASE = 'http://localhost:8767'
 FN = 'https://asia-northeast3-ojob-75ce8.cloudfunctions.net/'
 AUTH = r"""
-export function getAuth(){ return {}; }
-export function onAuthStateChanged(a, cb){ setTimeout(() => cb(window.__user ? { phoneNumber: window.__user, getIdToken: async () => 'tok-' + window.__user } : null), 50); return () => {}; }
+const A = {};
+export function getAuth(){ return A; }
+export function onAuthStateChanged(a, cb){ setTimeout(() => { const u = window.__user ? { phoneNumber: window.__user, getIdToken: async () => 'tok-' + window.__user, reload: async () => {} } : null; A.currentUser = u; cb(u); }, 50); return () => {}; }
+export async function verifyBeforeUpdateEmail(u, email, s){ window.__mail = { email, url: s && s.url }; }
 export async function signOut(){}
 export class RecaptchaVerifier { constructor(){} render(){ return Promise.resolve(1); } clear(){} }
 export async function signInWithPhoneNumber(){ return { confirm: async () => ({}) }; }
@@ -32,6 +34,7 @@ JOBS = [
 ]
 ACC = {
   'tok-+821077778888': [{'id': 'w7', 'type': 'worker', 'name': 'Nguyen An', 'status': '가입완료', 'regions': ['마포구'], 'jobTypes': ['카페'], 'availableDays': ['월'], 'availableTimes': ['오전'], 'foreign': STU}],
+  'tok-+821099990000': [{'id': 'w8', 'type': 'worker', 'name': 'Anna Kim', 'status': '가입완료', 'regions': ['마포구'], 'jobTypes': ['카페'], 'availableDays': ['월'], 'availableTimes': ['오전'], 'foreign': {'on': True, 'status': 'free', 'korean': 'high', 'langs': ['영어']}}],
   'tok-+821011112222': [{'id': 'e1', 'type': 'employer', 'name': '김사장', 'storeName': '친구네 카페', 'status': '가입완료', 'bizType': '카페', 'address': '서울 마포구 상암산로1길 52', 'bizVerified': True}],
 }
 state = {}
@@ -44,16 +47,20 @@ def fn(route):
     if url.endswith('listJobs'): return J({'jobs': JOBS})
     if url.endswith('applyJob'): return J({'applications': []}) if req.method == 'GET' else J({'ok': True})
     if url.endswith('updateProfile'):
-        b = json.loads(req.post_data or '{}'); state['upd'] = b; return J({'ok': True})
+        b = json.loads(req.post_data or '{}')
+        if b.get('schoolCheck'):
+            state['school'] = True; return J({'ok': True, 'school': {'domain': 'snu.ac.kr'}})
+        state['upd'] = b; return J({'ok': True})
     if url.endswith('employerJobs'):
         if req.method == 'GET':
-            return J({'jobs': [{**JOBS[0], 'applicants': [{'appId': 'a1', 'name': 'Nguyen An', 'age': 24, 'phone': '010-7777-8888', 'regions': ['마포구'], 'jobTypes': ['카페'], 'availableDays': [], 'availableTimes': [], 'careers': [], 'foreign': STU, 'at': 1}]},
+            return J({'jobs': [{**JOBS[0], 'applicants': [{'appId': 'a1', 'name': 'Nguyen An', 'age': 24, 'phone': '010-7777-8888', 'regions': ['마포구'], 'jobTypes': ['카페'], 'availableDays': [], 'availableTimes': [], 'careers': [], 'foreign': STU, 'school': {'domain': 'snu.ac.kr'}, 'at': 1},
+                                                  {'appId': 'a3', 'name': 'Anna Kim', 'age': 30, 'phone': '010-9999-0000', 'careers': [], 'foreign': {'on': True, 'status': 'free', 'korean': 'high', 'langs': []}, 'school': None, 'at': 1}]},
                                 {**JOBS[1], 'applicants': [{'appId': 'a2', 'name': 'Tran', 'age': 22, 'phone': '010-1', 'careers': [], 'foreign': STU, 'at': 1}]}]})
         b = json.loads(req.post_data or '{}'); state['job'] = b; return J({'ok': True, 'id': 'jx', 'located': True})
     return J({}, 404)
 
 def ctx(b, pw, device, user):
-    c = b.new_context(**(dict(pw.devices[device]) if device else {'viewport': {'width': 1280, 'height': 800}}))
+    c = b.new_context(**{**((dict(pw.devices[device]) if device else {'viewport': {'width': 1280, 'height': 800}})), 'locale': 'ko-KR'})
     c.add_init_script(f"window.__user = {json.dumps(user)};")
     c.route('**/firebase-app.js', lambda r: r.fulfill(body=FIREBASE_APP, content_type='application/javascript'))
     c.route('**/firebase-auth.js', lambda r: r.fulfill(body=AUTH, content_type='application/javascript'))
@@ -111,12 +118,20 @@ def run(pw, label, device):
     t = cafe.inner_text()
     ok('알바: 카페 공고 태그·안내 한·영', 'Foreigners welcome' in t and 'English speakers preferred' in t and '허가' in t and 'Up to 25 hours' in t and '5시간' in t)
     ok('알바: 카페는 지원 가능', cafe.locator('button.call').count() == 1)
+    ok('알바: 공통 안내 문구(한·영)', '실제 취업 가능 비자·시간제취업 허가서 확인은 근무 전 사장님과 직접 진행합니다.' in t and 'verified directly with the employer before working' in t)
     deli = pg.locator('#job-list .job', has_text='배달 단기 알바'); deli.locator('.t').click()
     ok('알바: 배달은 지원 막힘', 'Not allowed' in deli.inner_text() and deli.locator('button.call').count() == 0 and 'Delivery rider' in deli.inner_text())
     pg.screenshot(path=f'{OUT}/foreign-{label}-2jobs.png', full_page=True)
     ok('알바: 가로 넘침 없음', pg.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'))
     pg.locator('.tab[data-p="w-profile"]').click()
     ok('알바: 프로필에 외국인 정보', '유학생 D-2' in pg.inner_text('#w-kv') and 'TOPIK 3급' in pg.inner_text('#w-kv'))
+    ok('알바: 학교 인증 전엔 배지 없음·인증 칸', not pg.locator('#w-badges .fx-badge').count() and pg.locator('#w-school .fx-email').is_visible())
+    pg.fill('#w-school .fx-email', 'an@gmail.com'); pg.click('#w-school .fx-send')
+    ok('알바: .ac.kr 아니면 막음', '.ac.kr' in pg.inner_text('#w-school .fx-msg') and not pg.evaluate('window.__mail'))
+    pg.fill('#w-school .fx-email', 'an@snu.ac.kr'); pg.click('#w-school .fx-send'); pg.wait_for_timeout(300)
+    ok('알바: 학교 메일로 인증 링크 발송', (pg.evaluate('window.__mail') or {}).get('email') == 'an@snu.ac.kr' and 'school=1' in (pg.evaluate('window.__mail') or {}).get('url', '') and pg.is_visible('#w-school .fx-check'))
+    pg.click('#w-school .fx-check'); pg.wait_for_timeout(500)
+    ok('알바: 학교 인증 배지(헤더·프로필)', state.get('school') and '학교 인증' in pg.inner_text('#w-badges') and 'snu.ac.kr' in pg.inner_text('#w-school'))
     pg.click('#w-basic-btn')
     ok('알바: 고치기 폼에 값 채워짐', pg.input_value('#eb-fx .fx-course') == 'ba12' and pg.is_checked('#eb-fx .fx-toggle'))
     pg.select_option('#eb-fx .fx-permit', 'yes'); pg.select_option('#eb-fx .fx-places', '1')
@@ -124,11 +139,19 @@ def run(pw, label, device):
     fo = (state.get('upd') or {}).get('basic', {}).get('foreign', {})
     ok('알바: 외국인 정보 저장 전송', fo.get('permit') == 'yes' and fo.get('places') == 1 and fo.get('status') == 'student')
     c.close()
+    # 3-2) F비자 알바: 자가신고 배지
+    c = ctx(b, pw, device, '+821099990000'); pg = c.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto(BASE + '/app.html'); pg.wait_for_selector('#job-list .job', timeout=8000)
+    ok('F비자: 취업 제한 없음 배지', '취업 제한 없음 (자가신고)' in pg.inner_text('#w-badges') and not pg.locator('#w-school .fx-email').count())
+    c.close()
     # 4) 사장님 지원자 카드
     c = ctx(b, pw, device, '+821011112222'); pg = c.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(BASE + '/app.html'); pg.wait_for_timeout(1200)
     pg.locator('.tab[data-p="e-applicants"]').click(); pg.wait_for_timeout(300)
     t = pg.inner_text('#e-applist')
+    ok('사장님: 학교 인증 배지', '학교 인증' in t and 'snu.ac.kr' in t)
+    ok('사장님: F비자 배지', '✓ 취업 제한 없음 (자가신고)' in t)
+    ok('사장님: 공통 안내 문구', t.count('실제 취업 가능 비자·시간제취업 허가서 확인은 근무 전 사장님과 직접 진행합니다.') >= 2)
     ok('사장님: 외국인 지원자 표시', '외국인 지원자' in t and '유학생 D-2' in t and '근무 전 시간제취업 허가가 필요해요' in t)
     ok('사장님: 배달 공고 유학생 경고', "'배달' 업종에서 일할 수 없어요" in t)
     pg.locator('#e-applist .fx-guide summary').first.click()

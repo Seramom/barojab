@@ -25,7 +25,7 @@ def fn(route):
 def ctx(b, pw, device, user, kakao=False):
     opts = dict(pw.devices[device]) if device else {'viewport': {'width': 1280, 'height': 800}}
     if kakao: opts['user_agent'] = KAKAO_UA
-    c = b.new_context(**opts)
+    c = b.new_context(**{**(opts), 'locale': 'ko-KR'})
     c.add_init_script(f"window.__user = {json.dumps(user)};")
     c.route('**/firebase-app.js', lambda r: r.fulfill(body=FIREBASE_APP, content_type='application/javascript'))
     c.route('**/firebase-auth.js', lambda r: r.fulfill(body=AUTH, content_type='application/javascript'))

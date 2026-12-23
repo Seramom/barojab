@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>OJOb — 일이 필요할 때, 사람이 필요할 때.</title>
+<title>OJOb — 일이 필요할 때, 사람이 필요할 때.</title><script src="/i18n.js"></script>
 <meta property="og:title" content="OJOb — 일이 필요할 때, 사람이 필요할 때."/>
 <meta name="description" content="가까운 일자리부터 경력이 확인된 알바까지. 지역 기반 단기 구인·구직 정보 플랫폼 OJOb."/>
 <meta property="og:type" content="website"/>
@@ -42,9 +42,9 @@ nav.solid{box-shadow:0 1px 0 rgba(0,0,0,.06);}
 .hero .hero-logo{height:clamp(72px,10vw,104px);margin-bottom:var(--s7);}
 .hero h1 .a{color:var(--p);}
 .hero p{margin-top:22px;font-size:clamp(1rem,2vw,1.25rem);color:var(--sub);}
-.fx-line{margin-top:var(--s5);display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:var(--s3) var(--s5);border:1px solid var(--line,#E5E8EB);border-radius:8px;color:var(--ink);font-size:.95rem;font-weight:600;text-decoration:none;max-width:100%;}
-.fx-line-en{font-size:.82rem;font-weight:400;color:var(--sub);}
-@media(hover:hover) and (pointer:fine){.fx-line:hover{border-color:var(--p);}}
+.fx-line{margin-top:var(--s5);font-size:.95rem;color:var(--sub);line-height:1.6;max-width:var(--col);}
+.fx-line span{color:#6B7684;margin:0 4px;}
+.fx-line a{color:var(--p);font-weight:600;text-decoration:underline;text-underline-offset:3px;white-space:nowrap;}
 .doors{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4);width:100%;max-width:var(--col);text-align:left;}
 .door{display:flex;flex-direction:column;border-radius:12px;padding:var(--s7);min-height:320px;transition:var(--press),box-shadow 250ms var(--ease-out),border-color 200ms ease;position:relative;z-index:1;}
 @media(hover:hover) and (pointer:fine){.d1:hover{border-color:#D6CCF0;box-shadow:0 1px 2px rgba(30,27,46,.04),0 18px 40px -14px rgba(30,27,46,.2);}.d2:hover{box-shadow:0 1px 2px rgba(30,27,46,.06),0 18px 40px -14px rgba(30,27,46,.36);}.door:hover .ar{transform:translateX(3px);}}
@@ -196,10 +196,7 @@ html.rv-ready .rv:not(.on){opacity:0;transform:translateY(var(--rv-y,12px));}
       <span class="dgo">사장님으로 시작하기 <svg class="ar" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     </a>
   </div>
-  <a href="signup.html?type=worker&amp;fx=1" class="fx-line rv">
-    <span>외국인·유학생도 가입할 수 있어요</span>
-    <span class="fx-line-en">Foreigners &amp; international students welcome — sign up in Korean and English</span>
-  </a>
+  <p class="fx-line rv notranslate">외국인·유학생도 가입할 수 있어요 <span>Foreigners &amp; international students can sign up</span> <a href="signup.html?type=worker&amp;fx=1&amp;lang=en" lang="en">Sign up in English</a></p>
 </section>
 
 <section class="feat" id="alba">

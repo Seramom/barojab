@@ -28,7 +28,7 @@ def run(pw, label, device, kind, newtab=False):
     opts = dict(pw.devices[device]) if device else {'viewport': {'width': 1280, 'height': 800}}
     if newtab:
         opts['user_agent'] = opts['user_agent'] + ' KAKAOTALK 10.8.0'
-    ctx = b.new_context(**opts)
+    ctx = b.new_context(**{**(opts), 'locale': 'ko-KR'})
     route(ctx)
     errs = []
     page = ctx.new_page()
