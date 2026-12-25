@@ -37,6 +37,7 @@ def run(pw, label, device):
     ok('D-2: 공고 알림에 양식 다운로드', dl_line)
     ok('D-2: 프로필 유학생 서류함', '유학생 서류함' in docs and '제출 전 소속 대학 국제처 양식 여부 확인' in docs and 'Student documents' in docs)
     ok('D-2: 서류함 다운로드 버튼 보임', dl_docs)
+    ok('D-2: 한글 원본(.hwpx) 버튼 보임', pg.locator('#w-docs a.fx-dlh').is_visible())
     href = pg.get_attribute('#w-docs a.fx-dl', 'href')
     ok('양식 파일 실제로 받아짐', pg.evaluate(f"fetch('{href}').then(r => r.ok && r.headers.get('content-length') !== '0')"))
     pg.locator('#w-docs').scroll_into_view_if_needed(); pg.screenshot(path=f'{OUT}/permit-{label}-profile.png')
