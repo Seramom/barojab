@@ -74,7 +74,7 @@ def run(pw, label, device):
     c = ctx(b, pw, device, None); pg = c.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(BASE + '/index.html'); pg.wait_for_timeout(400)
     ok('한국어 브라우저 그대로', pg.evaluate('document.documentElement.lang') == 'ko' and '알바로 시작하기' in pg.inner_text('body'))
-    ok('첫 화면 외국인 안내 한 줄', pg.locator('.fx-line a').count() == 1 and pg.locator('.fx-line').is_visible())
+    ok('첫 화면 외국인 안내 한 줄', pg.locator('.fx-line a[href*="lang=en"]').count() == 1 and pg.locator('.fx-line a[href*="lang=ko"]').count() == 1 and pg.locator('.fx-line').is_visible())
     ok('[한국어 | EN] 전환', pg.locator('#lang-sel button').count() == 2 and pg.get_attribute('#lang-sel button[data-l="ko"]', 'aria-pressed') == 'true')
     pg.click('#lang-sel button[data-l="en"]'); pg.wait_for_load_state(); pg.wait_for_timeout(500)
     ok('영어로 바꾸면 화면 전체 영어', pg.evaluate('document.documentElement.lang') == 'en' and 'Start as a worker' in pg.inner_text('body') and not clean(pg.evaluate(LEFT)))

@@ -67,7 +67,7 @@
     if (!j.start || !j.end) return 0;
     let d = (+j.end.slice(0, 2) * 60 + +j.end.slice(3)) - (+j.start.slice(0, 2) * 60 + +j.start.slice(3)); if (d <= 0) d += 1440; return d / 60;
   }
-  const isWeekday = ds => { if (!/^\d{4}-\d{2}-\d{2}$/.test(ds || '')) return false; const w = new Date(ds + 'T00:00:00+09:00').getUTCDay(); return w !== 0 && w !== 6; };
+  const isWeekday = ds => { if (!/^\d{4}-\d{2}-\d{2}$/.test(ds || '')) return false; const w = new Date(ds + 'T12:00:00+09:00').getUTCDay(); return w !== 0 && w !== 6; };
   // 알바생이 이 공고에 지원해도 되는지: block(막기), notes(안내)
   function checkJob(f, j) {
     const out = { block: null, notes: [] };
@@ -249,12 +249,12 @@
   .pm-n{color:#7A3BFF;font-size:1.05rem;line-height:1.2;flex:none}.pm-steps small{display:block;color:#4E5968;margin-top:2px}
   .pm-dl{display:flex;flex-wrap:wrap;gap:6px}.pm-dl .fx-dl{align-items:center;flex-direction:column;border-radius:8px;padding:8px 12px;background:#7A3BFF;color:#fff;font-weight:600;text-decoration:none}
   .pm-dl .fx-dl .pm-en{opacity:.85}.pm-dl .fx-dl+.fx-dl{background:#fff;color:#5A22D6;border:1px solid #D9C9FF}
-  .pm-dl .fx-dl-wait{font-size:.8rem;color:#6B7684}
+  .pm-dl .pm-old{flex:1 1 100%;flex-direction:column;align-items:flex-start;font-size:.76rem;color:#6B7684;line-height:1.45}.pm-dl .fx-dl-wait{font-size:.8rem;color:#6B7684}
   .pm-link{color:#5A22D6;font-weight:600;font-size:.82rem;text-decoration:none}
   .pm-safe,.pm-warn{font-size:.78rem;color:#6B7684}.pm-warn{color:#8A4B00;background:#FFF6E5;border-radius:6px;padding:6px 8px}
   .pm-row{display:grid;gap:6px}
   .pm-line{margin:8px 0;padding:8px 10px;border-radius:8px;background:#FFF6E5;color:#8A4B00;font-size:.82rem;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
-  .pm-line b{flex:1 1 200px}.pm-line a{color:#5A22D6;font-weight:600;text-decoration:none;align-items:center;gap:4px}.pm-line a .pm-en{display:inline;margin-left:4px}
+  .pm-line b{flex:1 1 200px}.pm-line .pm-old{flex:1 1 100%;flex-direction:column;font-size:.74rem;color:#8A4B00;opacity:.85}.pm-line a{color:#5A22D6;font-weight:600;text-decoration:none;align-items:center;gap:4px}.pm-line a .pm-en{display:inline;margin-left:4px}
   .fx-guide ol{margin:8px 0 6px 18px;padding:0}.fx-guide li{margin-bottom:4px}.fx-guide a{color:#5A22D6;font-weight:600}.fx-guide small{color:#6B7684;margin-left:6px}`;
   if (typeof document !== 'undefined' && !document.getElementById('fx-css')) {
     const s = document.createElement('style'); s.id = 'fx-css'; s.textContent = css; document.head.appendChild(s);
@@ -269,6 +269,7 @@
   const dl = (cls) => `<span class="pm-dl ${cls || ''}">
       <a class="fx-dl" href="${FORM_DOCX}" download>${kr('확인서 양식 (Word)', 'Form (Word)')}</a>
       <a class="fx-dl fx-dlh" href="${FORM_HWPX}" download>${kr('한글 원본 (.hwpx)', 'Original (.hwpx)')}</a>
+      <span class="pm-old fx-dl">${kr('하이코리아 구 서식이라 본문 허용시간 문구는 옛 기준이며, 실제 기준은 위 안내와 같아요.', 'This is an older HiKorea form, so the allowed-hours text inside it is outdated. The current limits are as shown above.')}</span>
       <span class="fx-dl-wait">${kr('양식 파일은 곧 올라와요. 그동안 서울글로벌센터 안내를 봐 주세요.', 'The form file is coming soon. Please see the Seoul Global Center guide for now.')}</span>
     </span>`;
   const seoul = () => `<a class="pm-link" href="${SEOUL_GUIDE}" target="_blank" rel="noopener">${kr('서울글로벌센터 시간제취업 안내 ↗', 'Seoul Global Center: part-time work guide')}</a>`;
@@ -290,7 +291,7 @@
   function permitLine(f) {
     if (!isStudent(f)) return '';
     return `<div class="pm-line" data-i18n-skip><b>${kr('근무 시작 전 반드시 허가를 받아야 합니다', 'You must get a work permit before you start')}</b>
-      <a class="fx-dl" href="${FORM_DOCX}" download>${kr('확인서 양식', 'Form')} ↓</a><a class="fx-dl-wait" href="${SEOUL_GUIDE}" target="_blank" rel="noopener">${kr('안내 보기', 'Guide')} ↗</a></div>`;
+      <a class="fx-dl" href="${FORM_DOCX}" download>${kr('확인서 양식', 'Form')} ↓</a><small class="fx-dl pm-old">${kr('구 서식이라 본문 허용시간은 옛 기준이에요.', 'The hours text inside this older form is outdated.')}</small><a class="fx-dl-wait" href="${SEOUL_GUIDE}" target="_blank" rel="noopener">${kr('안내 보기', 'Guide')} ↗</a></div>`;
   }
   // 내 프로필: 유학생 서류함
   function docsBox(f) {

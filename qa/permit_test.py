@@ -61,8 +61,12 @@ def run(pw, label, device):
     c = ctx(b, pw, device, None); pg = c.new_page(); pg.on('pageerror', lambda e: allerr.append(str(e)))
     pg.goto(BASE + '/signup.html'); pg.wait_for_timeout(400)
     def complete(foreign):
-        pg.evaluate("""f => { window.collectWorkerData = () => ({ name: 'x', foreign: f }); userType = 'worker';
-          document.querySelectorAll('.step').forEach(s => s.classList.remove('active')); document.getElementById('step-7').classList.add('active'); return setupComplete(); }""", foreign)
+        # 실제 가입 칸(#fx-signup)에 값을 넣고, 진짜 collectWorkerData()로 완료 화면을 그려요
+        pg.evaluate("""f => { const r = document.getElementById('fx-signup'), q = s => r.querySelector(s);
+          const tg = q('.fx-toggle'); tg.checked = !!(f && f.on); tg.dispatchEvent(new Event('change', { bubbles: true }));
+          if (f && f.on) { const set = (sel, v) => { const e = q(sel); if (e && v != null) { e.value = String(v); e.dispatchEvent(new Event('change', { bubbles: true })); } };
+            set('.fx-status', f.status); set('.fx-course', f.status === 'student' ? f.course : null); set('.fx-topik', f.topik); set('.fx-korean', f.korean || 'mid'); }
+          userType = 'worker'; document.querySelectorAll('.step').forEach(s => s.classList.remove('active')); document.getElementById('step-7').classList.add('active'); return setupComplete(); }""", foreign)
         pg.wait_for_timeout(150); return pg.inner_text('#complete-permit')
     t = complete(STU)
     ok('가입완료 D-2: 3단계 카드', all(x in t for x in ('고용주 서명', '소속 대학 국제처 확인', '출입국 허가', 'Employer signs', 'Immigration permit')))
@@ -73,6 +77,38 @@ def run(pw, label, device):
     ok('가입완료 F비자: 카드 없음', complete({'on': True, 'status': 'free', 'korean': 'high', 'langs': []}).strip() == '')
     ok('가입완료 한국인: 카드 없음', complete(None).strip() == '' and complete({'on': False}).strip() == '')
     ok('가입완료 그 외 체류자격: 카드 없음', complete({'on': True, 'status': 'other'}).strip() == '')
+    ok('가입완료 실제 저장값에 foreign 포함', pg.evaluate("collectWorkerData().foreign") is not None)
+    c.close()
+    # 5-2) 영어 화면 가입 2단계: 다음 버튼이 실제로 넘어가야 해요 (예전엔 TypeError로 먹통)
+    c = ctx(b, pw, device, None); pg = c.new_page(); e2 = []; pg.on('pageerror', lambda e: e2.append(str(e)))
+    pg.goto(BASE + '/signup.html?type=worker&fx=1&lang=en'); pg.wait_for_timeout(900)
+    pg.evaluate("document.querySelector('.pwa-banner')?.remove(); currentStep = getSteps().indexOf('2-worker'); showStep(currentStep)")
+    ok('EN 2단계: 이름 칸 영문 placeholder', 'name' in (pg.get_attribute('#w-name-in', 'placeholder') or '').lower())
+    pg.fill('#w-name-in', 'Nguyen Van An')
+    pg.evaluate("for (const [id, v] of [['birth-y','2001'],['birth-m','5'],['birth-d','12']]) { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('change', {bubbles:true})); }")
+    pg.evaluate("const r = document.getElementById('fx-signup'); const t = r.querySelector('.fx-toggle'); if (!t.checked) t.click()")
+    pg.select_option('#fx-signup .fx-status', 'student'); pg.select_option('#fx-signup .fx-course', 'ba12'); pg.select_option('#fx-signup .fx-korean', 'mid')
+    pg.select_option('#fx-signup .fx-places', '1')
+    ok("EN: '1 place' 단수", '1 place' in pg.inner_text('#fx-signup .fx-places') and '1 places' not in pg.inner_text('#fx-signup .fx-places'))
+    pg.locator('#step-2-worker .btn-next').click(); pg.wait_for_timeout(500)
+    ok('EN 2단계: Next 누르면 3단계로 넘어감', pg.evaluate("getSteps()[currentStep]") != '2-worker' and not e2)
+    ok('EN: 완료 화면 역할 영어', 'Role' in pg.evaluate("OJobI18n.t('역할') || ''") and 'Worker' == pg.evaluate("OJobI18n.t('구직자 (알바생)')"))
+    allerr += e2
+    # 5-3) 요일 판정 (KST): 2026-12-26 토 → 주말, 2026-12-28 월 → 평일
+    wk = pg.evaluate("""() => { const F = OJobForeign, f = {on:true,status:'student',course:'ba12',topik:3,korean:'mid',permit:'yes',places:0};
+      const n = d => F.checkJob(f, {jobType:'카페', date:d, start:'10:00', end:'15:00'}).notes.some(x => x[0].includes('평일'));
+      return [n('2026-12-26'), n('2026-12-27'), n('2026-12-28'), n('2026-12-25')]; }""")
+    ok('요일: 토·일 주말, 월·금 평일', wk == [False, False, True, True])
+    # 5-4) 모바일 nav: 언어 버튼이 들어가도 '메인' 숨김 (520px 이하)
+    if device: ok('모바일 가입 nav: 메인 숨김', not pg.locator('nav a[href="index.html"]:not(.nav-logo)').is_visible())
+    # 5-5) 다운로드 옆 구 서식 안내 한 줄
+    pg.evaluate("document.body.insertAdjacentHTML('beforeend', '<div id=t-pm>' + OJobForeign.docsBox({on:true,status:'student'}) + '</div>')"); pg.wait_for_timeout(300)
+    t5 = pg.inner_text('#t-pm')
+    ok('구 서식 안내 한·영', '하이코리아 구 서식이라 본문 허용시간 문구는 옛 기준이며, 실제 기준은 위 안내와 같아요.' in t5 and 'older HiKorea form' in t5)
+    c.close()
+    # 5-6) 랜딩: 한국어 문구도 링크
+    c = ctx(b, pw, device, None); pg = c.new_page(); pg.goto(BASE + '/'); pg.wait_for_timeout(500)
+    ok('랜딩: 한국어 문구 링크', pg.locator('.fx-line a[href*="lang=ko"]', has_text='외국인·유학생도 가입할 수 있어요').count() == 1)
     c.close()
     # 6) 공고 올리기: '외국인 가능' 체크할 때만 1줄 안내
     c = ctx(b, pw, device, '+821011112222'); pg = c.new_page(); pg.on('pageerror', lambda e: allerr.append(str(e)))

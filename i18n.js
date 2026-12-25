@@ -326,7 +326,10 @@ OJOb 회원이 되셨어요.|You're now an OJOb member.
 가능 시간|Available times
 경력|Experience
 없음|None
+1곳|1 place
 {n}곳|{n} places
+역할|Role
+구직자 (알바생)|Worker
 {n}건|{n}
 {n}개월|{n} months
 자기소개|About me
